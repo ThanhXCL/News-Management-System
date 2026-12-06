@@ -1,0 +1,8 @@
+mixin listPagination(pagination, count)
+  if pagination.totalRecord && count
+    .section-7
+      span.inner-label Hiển thị #{pagination.skip + 1} – #{pagination.skip + count} của #{pagination.totalRecord}
+      if pagination.totalPage > 1
+        select.inner-pagination(box-pagination aria-label="Chuyển trang")
+          - for (let page = 1; page <= pagination.totalPage; page++)
+            option(value=page selected=(pagination.page === page)) Trang #{page}
