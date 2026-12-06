@@ -5,6 +5,12 @@ include ../mixins/list-pagination.pug
 block main 
     if (permissions.includes("tour-view"))
         h1.box-title Quản lý tour
+        - const canEdit = permissions.includes("tour-edit")
+        - const canDelete = permissions.includes("tour-delete")
+        - const bulkActions = []
+        - if (canEdit) bulkActions.push({ label: "Hoạt động", value: "active" }, { label: "Tạm dừng", value: "inactive" })
+        - if (canDelete) bulkActions.push({ label: "Xóa", value: "delete" })
+
 
         //- Section 4
         .section-4 
@@ -48,23 +54,8 @@ block main
         .section-5 
             .inner-wrap 
                 if (permissions.includes("tour-edit"))
-                    +change-status(
-                        `/${pathAdmin}/tour/change-multi`,
-                        [
-                            {
-                              label: "Hoạt động",
-                              value: "active"
-                            },
-                            {
-                              label: "Tạm dừng",
-                              value: "inactive"
-                            },
-                            {
-                              label: "Xoá",
-                              value: "delete"
-                            },
-                        ]
-                    )
+                if bulkActions.length
+                    +change-status("/" + pathAdmin + "/tour/change-multi", bulkActions)
                 .inner-search
                     <i class="fa-solid fa-magnifying-glass"></i> 
                     input(type="text" placeholder="Tìm kiếm" search)
@@ -78,12 +69,13 @@ block main
 
         //- Section 6
         .section-6 
-            .table-2.mobile-records(tabindex="0" role="region" aria-label="Danh sách tour") 
+            .table-2.tour-records(class=(!bulkActions.length ? "tour-records-readonly" : "") tabindex="0" role="region" aria-label="Danh sách tour")
                 table 
                     thead 
                         tr 
-                            th 
-                                input(type="checkbox" class="inner-check" check-all aria-label="Chọn tất cả tour")
+                            if bulkActions.length
+                                th
+                                    input.inner-check(type="checkbox" check-all aria-label="Chọn tất cả tour")
                             th Tên tour
                             th(class="inner-center") Ảnh đại diện
                             th Giá
@@ -92,48 +84,67 @@ block main
                             th(class="inner-center") Trạng thái
                             th Tạo bởi
                             th Cập nhật bởi
-                            th Hành động
+                            if bulkActions.length
+                                th Hành động
                     tbody 
                         each item in tourList 
-                            tr 
-                                td
-                                    input(type="checkbox" class="inner-check" check-item=item.id aria-label="Chọn " + item.name)
-                                td.mobile-record-title= item.name
-                                td.mobile-tour-avatar(data-label="Ảnh")
+                            tr
+                                - const passengerPrices = [item.priceNewAdult, item.priceNewChildren, item.priceNewBaby]
+                                - const passengerStock = [item.stockAdult, item.stockChildren, item.stockBaby]
+                                - const passengerTypes = ["Người lớn", "Trẻ em", "Em bé"]
+                                if bulkActions.length
+                                    td.tour-select
+                                        input.inner-check(type="checkbox" check-item=item.id aria-label="Chọn " + item.name)
+                                td.tour-name= item.name
+                                td.tour-photo
                                     if item.avatar
-                                        img.inner-avatar(src=item.avatar alt="")
-                                td(data-label="Giá")
-                                    div NL: #{item.priceNewAdult.toLocaleString("vi-VN")}đ
-                                    div TE: #{item.priceNewChildren.toLocaleString("vi-VN")}đ
-                                    div EB: #{item.priceNewBaby.toLocaleString("vi-VN")}đ
-                                td(data-label="Còn lại")
-                                    div NL: #{item.stockAdult}
-                                    div TE: #{item.stockChildren}
-                                    div EB: #{item.stockBaby}
-                                td.inner-center(data-label="Vị trí")= item.position
-                                td.inner-center(data-label="Trạng thái")
-                                    if (item.status == "active")
+                                        img.inner-avatar(src=item.avatar alt="" loading="lazy")
+                                    else
+                                        span.tour-photo-empty(aria-hidden="true")
+                                            i.fa-regular.fa-image
+                                td.tour-prices
+                                    .tour-metric-heading Giá
+                                    each label, index in passengerTypes
+                                        .tour-metric
+                                            span= label
+                                            strong= (passengerPrices[index] || 0).toLocaleString("vi-VN") + " đ"
+                                td.tour-stock
+                                    .tour-metric-heading Số chỗ còn
+                                    each label, index in passengerTypes
+                                        .tour-metric
+                                            span= label
+                                            strong= passengerStock[index] || 0
+                                td.inner-center.tour-position
+                                    span.tour-position-value= item.position
+                                    details.tour-card-meta
+                                        summary Chi tiết
+                                        dl
+                                            dt Vị trí
+                                            dd= item.position == null ? "—" : item.position
+                                            dt Ngày tạo
+                                            dd= [item.createdByFullName, item.createdAtFormat].filter(Boolean).join(" · ") || "—"
+                                            dt Cập nhật
+                                            dd= [item.updatedByFullName, item.updatedAtFormat].filter(Boolean).join(" · ") || "—"
+                                td.inner-center.tour-status
+                                    if item.status === "active"
                                         .badge.badge-green Hoạt động
-                                    else if (item.status == "inactive")
+                                    else if item.status === "inactive"
                                         .badge.badge-red Tạm dừng
-                                td(data-label="Ngày tạo")
-                                    div #{item.createdByFullName}
-                                    div.inner-time #{item.createdAtFormat}
-                                td(data-label="Cập nhật")
-                                    div #{item.updatedByFullName}
-                                    div.inner-time #{item.updatedAtFormat}
-                                td(data-label="Hành động")
-                                    .inner-buttons
-                                        if (permissions.includes("tour-edit"))
-                                            a(href=`/${pathAdmin}/tour/edit/${item.id}` class="inner-edit" aria-label="Sửa tour")
-                                                <i class="fa-regular fa-pen-to-square"></i>
-                                        if (permissions.includes("tour-delete"))
-                                            button(
-                                                class="inner-delete" aria-label="Xóa tour"
-                                                button-delete 
-                                                data-api=`/${pathAdmin}/tour/delete/${item.id}`
-                                                ) 
-                                                <i class="fa-regular fa-trash-can"></i>
+                                td.tour-audit
+                                    div= item.createdByFullName
+                                    div.inner-time= item.createdAtFormat
+                                td.tour-audit
+                                    div= item.updatedByFullName
+                                    div.inner-time= item.updatedAtFormat
+                                if bulkActions.length
+                                    td.tour-actions
+                                        .inner-buttons
+                                            if canEdit
+                                                a.inner-edit(href="/" + pathAdmin + "/tour/edit/" + item.id aria-label="Sửa tour " + item.name)
+                                                    i.fa-regular.fa-pen-to-square(aria-hidden="true")
+                                            if canDelete
+                                                button.inner-delete(type="button" aria-label="Xóa tour " + item.name button-delete data-api="/" + pathAdmin + "/tour/delete/" + item.id)
+                                                    i.fa-regular.fa-trash-can(aria-hidden="true")
         //- End Section 6
 
         //- Section 7

@@ -65,11 +65,12 @@ module.exports.requireAnyPermission = (...permissions) => (req, res, next) => {
 
 module.exports.bulkPermissions = (resource, actions) => (req, res, next) => {
   const { value, ids } = req.body || {};
-  const permission = Object.hasOwn(actions, value) && actions[value];
-  if (!permission || !Array.isArray(ids) || ids.length === 0 || ids.length > 200 ||
+  const action = Object.hasOwn(actions, value) && actions[value];
+  if (!action || !Array.isArray(ids) || ids.length === 0 || ids.length > 200 ||
       ids.some(id => typeof id !== "string" || !/^[a-f0-9]{24}$/i.test(id))) {
     return res.status(400).json({ code: "error", message: "Thao tác hoặc danh sách bản ghi không hợp lệ." });
   }
-  if (!req.permissions.includes(resource + "-" + permission)) return deny(req, res);
+  const permissions = [action].flat().map(permission => resource + "-" + permission);
+  if (!permissions.every(permission => req.permissions.includes(permission))) return deny(req, res);
   return next();
 };

@@ -1,9 +1,2 @@
-if pagination.totalPage > 1
-  .box-pagination
-    if pagination.page > 1
-      button(type="button" data-catalog-page=pagination.page - 1 aria-label="Trang trước")
-        i.fa-solid.fa-chevron-left
-    button.active(type="button" disabled aria-current="page")= pagination.page
-    if pagination.page < pagination.totalPage
-      button(type="button" data-catalog-page=pagination.page + 1 aria-label="Trang tiếp theo")
-        i.fa-solid.fa-chevron-right
+include ../../shared/pagination.pug
++listPagination(pagination, tourList.length)

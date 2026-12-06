@@ -6,7 +6,8 @@ const AccountAdmin = require("../../models/account-admin.model");
 const moment = require('moment');
 const slugify = require('slugify');
 
-const { tourPrices, dateRange, escapeRegex, paginate, applyDatesAndCreator } = require("../../helpers/list-filter.helper");
+const { tourPrices, dateRange, escapeRegex, applyDatesAndCreator } = require("../../helpers/list-filter.helper");
+const { paginate } = require("../../helpers/pagination.helper");
 const { isObjectIdOrHexString } = require("mongoose");
 
 module.exports.list = async (req, res) => {
@@ -22,12 +23,12 @@ module.exports.list = async (req, res) => {
   if (price) find.priceNewAdult = price.range;
   const departureDate = dateRange(query.departureFrom, query.departureTo);
   if (departureDate) find.departureDate = departureDate;
-  const pagination = await paginate(Tour, find, query.page);
+  const pagination = await paginate(Tour, find, query);
 
   const tourList = await Tour
     .find(find)
     .sort({
-      position: "desc"
+      position: "desc", _id: -1
     })
     .limit(pagination.limit)
     .skip(pagination.skip)
@@ -89,7 +90,7 @@ module.exports.trash = async (req, res) => {
   if (typeof keyword === "string" && keyword.trim()) {
     find.slug = new RegExp(escapeRegex(slugify(keyword.trim().slice(0, 100))), "i");
   }
-  const pagination = await paginate(Tour, find, req.query.page);
+  const pagination = await paginate(Tour, find, req.query);
   const tourList = await Tour.find(find).sort({ deletedAt: -1, _id: -1 })
     .skip(pagination.skip).limit(pagination.limit);
 

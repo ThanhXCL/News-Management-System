@@ -133,15 +133,11 @@ if (boxFilter) {
     });
 }
 
-for (const button of document.querySelectorAll("[data-catalog-sort], [data-catalog-page]")) {
+for (const button of document.querySelectorAll("[data-catalog-sort]")) {
     button.addEventListener("click", () => {
         const url = new URL(window.location.href);
-        if (button.dataset.catalogSort) {
-            url.searchParams.set("sort", button.dataset.catalogSort);
-            url.searchParams.delete("page");
-        } else {
-            url.searchParams.set("page", button.dataset.catalogPage);
-        }
+        url.searchParams.set("sort", button.dataset.catalogSort);
+        url.searchParams.delete("page");
         window.location.href = url.href;
     });
 }

@@ -5,7 +5,8 @@ const bcrypt = require("bcryptjs");
 const AccountAdmin = require("../../models/account-admin.model");
 const Category = require("../../models/category.model");
 const categoryHelper = require("../../helpers/category.helper");
-const { dateRange, escapeRegex, paginate } = require("../../helpers/list-filter.helper");
+const { dateRange, escapeRegex } = require("../../helpers/list-filter.helper");
+const { paginate } = require("../../helpers/pagination.helper");
 const { isObjectIdOrHexString } = require("mongoose");
 
 
@@ -66,7 +67,7 @@ module.exports.accountAdminList = async (req, res) => {
     const keyword = new RegExp(escapeRegex(query.keyword.trim().slice(0, 100)), "i");
     find.$or = [{ fullName: keyword }, { email: keyword }, { phone: keyword }];
   }
-  const pagination = await paginate(AccountAdmin, find, query.page);
+  const pagination = await paginate(AccountAdmin, find, query);
   const [accountAdminList, roleList] = await Promise.all([
     AccountAdmin.find(find).select("-password").sort({ createdAt: -1, _id: -1 }).skip(pagination.skip).limit(pagination.limit),
     Role.find({ deleted: false }).select("name").sort({ name: 1 })
@@ -227,8 +228,9 @@ module.exports.roleList = async (req, res) => {
   if (typeof req.query.keyword === "string" && req.query.keyword.trim()) {
     find.name = new RegExp(escapeRegex(req.query.keyword.trim().slice(0, 100)), "i");
   }
-  const roleList = await Role.find(find).sort({ createdAt: -1 });
-  res.render("admin/pages/setting-role-list", { pageTitle: "Nhóm quyền", roleList });
+  const pagination = await paginate(Role, find, req.query);
+  const roleList = await Role.find(find).sort({ createdAt: -1, _id: -1 }).skip(pagination.skip).limit(pagination.limit);
+  res.render("admin/pages/setting-role-list", { pageTitle: "Nhóm quyền", roleList, pagination });
 }
 
 module.exports.roleCreate = async (req, res) => {

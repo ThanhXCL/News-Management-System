@@ -1,5 +1,7 @@
 extends ../layouts/default.pug 
 
+include ../mixins/list-pagination.pug
+
 block main 
     h1.box-title Tài khoản quản trị
 
@@ -69,9 +71,4 @@ block main
                                     .inner-buttons
                                         a.inner-edit(href=`/${pathAdmin}/setting/account-admin/edit/${item.id}` aria-label="Sửa tài khoản")
                                             i.fa-regular.fa-pen-to-square
-    if pagination.totalRecord
-        .section-7
-            span.inner-label Hiển thị #{pagination.skip + 1} – #{pagination.skip + accountAdminList.length} của #{pagination.totalRecord}
-            select.inner-pagination(box-pagination aria-label="Trang tài khoản")
-                - for (let page = 1; page <= pagination.totalPage; page++)
-                    option(value=page selected=(page === pagination.page)) Trang #{page}
+    +listPagination(pagination, accountAdminList.length)

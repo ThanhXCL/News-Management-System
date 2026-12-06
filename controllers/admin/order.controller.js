@@ -3,7 +3,8 @@ const City = require("../../models/city.model");
 const { paymentMethodList, paymentStatusList, statusList, pathAdmin } = require("../../config/variable.config");
 const moment = require("moment");
 
-const { dateRange, escapeRegex, paginate } = require("../../helpers/list-filter.helper");
+const { dateRange, escapeRegex } = require("../../helpers/list-filter.helper");
+const { paginate } = require("../../helpers/pagination.helper");
 const { formatOrder } = require("../../helpers/order-view.helper");
 
 module.exports.list = async (req, res) => {
@@ -18,7 +19,7 @@ module.exports.list = async (req, res) => {
     const search = new RegExp(escapeRegex(query.keyword.trim().slice(0, 100)), "i");
     find.$or = [{ code: search }, { phone: search }, { fullName: search }];
   }
-  const pagination = await paginate(Order, find, query.page);
+  const pagination = await paginate(Order, find, query);
   const orders = await Order.find(find).sort({ createdAt: -1, _id: -1 }).skip(pagination.skip).limit(pagination.limit);
   res.render("admin/pages/order-list", {
     pageTitle: "Quản lý đơn hàng",

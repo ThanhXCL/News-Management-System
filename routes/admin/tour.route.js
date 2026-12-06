@@ -40,6 +40,6 @@ router.patch('/undo/:id', allow("tour-trash"), tourController.undoPatch)
 
 router.delete('/destroy/:id', allow("tour-trash"), allow("tour-delete"), tourController.destroyDelete)
 
-router.patch('/change-multi', bulkPermissions("tour", { active: "edit", inactive: "edit", delete: "delete", undo: "trash", destroy: "delete" }), tourController.changeMultiPatch)
+router.patch('/change-multi', bulkPermissions("tour", { active: "edit", inactive: "edit", delete: "delete", undo: "trash", destroy: ["trash", "delete"] }), tourController.changeMultiPatch)
 
 module.exports = router;

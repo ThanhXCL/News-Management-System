@@ -2,6 +2,8 @@ extends ../layouts/default.pug
 
 include ../mixins/order-table.pug
 
+include ../mixins/list-pagination.pug
+
 block main 
     h1.box-title Quản lý đơn hàng
 
@@ -45,9 +47,4 @@ block main
     .section-6
         .table-2.mobile-records
             +orderTable(orderList, true)
-    if pagination.totalRecord
-        .section-7
-            span.inner-label Hiển thị #{pagination.skip + 1} – #{pagination.skip + orderList.length} của #{pagination.totalRecord}
-            select.inner-pagination(box-pagination aria-label="Trang đơn hàng")
-                each page in Array.from({length: pagination.totalPage}, (_, index) => index + 1)
-                    option(value=page selected=(page === pagination.page)) Trang #{page}
+    +listPagination(pagination, orderList.length)

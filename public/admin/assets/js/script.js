@@ -1354,26 +1354,3 @@ if (search) {
   }
 }
 // End Search 
-
-// Box Pagination
-const boxPagination = document.querySelector("[box-pagination]");
-if (boxPagination) {
-  const url = new URL(window.location.href);
-
-  boxPagination.addEventListener("change", () => {
-    const value = boxPagination.value;
-    if (value) {
-      url.searchParams.set("page", value);
-    } else {
-      url.searchParams.delete("page");
-    }
-    window.location.href = url.href;
-  })
-
-  // Hiển thị giá trị mặc định 
-  const valueCurrent = url.searchParams.get("page");
-  if (valueCurrent) {
-    boxPagination.value = valueCurrent;
-  }
-}
-// End Box Pagination 

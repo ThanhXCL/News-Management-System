@@ -4,7 +4,8 @@ const categoryHelper = require("../../helpers/category.helper");
 const moment = require('moment');
 const slugify = require('slugify');
 
-const { escapeRegex, paginate, applyDatesAndCreator } = require("../../helpers/list-filter.helper");
+const { escapeRegex, applyDatesAndCreator } = require("../../helpers/list-filter.helper");
+const { paginate } = require("../../helpers/pagination.helper");
 
 module.exports.list = async (req, res) => {
   const find = { deleted: false };
@@ -14,12 +15,12 @@ module.exports.list = async (req, res) => {
   if (typeof query.keyword === "string" && query.keyword.trim()) {
     find.slug = new RegExp(escapeRegex(slugify(query.keyword.trim().slice(0, 100))), "i");
   }
-  const pagination = await paginate(Category, find, query.page);
+  const pagination = await paginate(Category, find, query);
 
   const categoryList = await Category
     .find(find)
     .sort({
-      position: "desc"
+      position: "desc", _id: -1
     })
     .limit(pagination.limit)
     .skip(pagination.skip)

@@ -2,7 +2,9 @@ const moment = require("moment");
 const slugify = require("slugify");
 const { isObjectIdOrHexString } = require("mongoose");
 const Tour = require("../models/tour.model");
-const { dateRange, escapeRegex, paginate } = require("./list-filter.helper");
+const { dateRange, escapeRegex } = require("./list-filter.helper");
+
+const { paginate, catalogPageSizes } = require("./pagination.helper");
 
 const sortOptions = [
   { key: "featured", label: "Nổi bật", icon: "fa-tag", sort: { position: -1, _id: -1 } },
@@ -29,7 +31,7 @@ async function findTours(query, categoryIds) {
     if (max) find.priceNewAdult.$lte = Number(max);
   }
   const sortOption = sortOptions.find(option => option.key === query.sort) || sortOptions[0];
-  const pagination = await paginate(Tour, find, query.page, 12);
+  const pagination = await paginate(Tour, find, query, { defaultSize: 12, sizes: catalogPageSizes });
   const tourList = await Tour.find(find).sort(sortOption.sort).skip(pagination.skip).limit(pagination.limit);
   for (const item of tourList) {
     item.discount = item.priceAdult > 0 ? Math.max(0, Math.floor((1 - item.priceNewAdult / item.priceAdult) * 100)) : 0;

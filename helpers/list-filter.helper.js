@@ -22,18 +22,10 @@ function escapeRegex(text) {
   return text.split("").map(character => "\\^$.*+?()[]{}|".includes(character) ? "\\" + character : character).join("");
 }
 
-async function paginate(model, find, requested, limit = 10) {
-  const totalRecord = await model.countDocuments(find);
-  const totalPage = Math.ceil(totalRecord / limit);
-  const parsed = typeof requested === "string" && /^\d+$/.test(requested) ? Number(requested) : 1;
-  const page = Math.min(Math.max(1, totalPage), Math.max(1, parsed));
-  return { skip: (page - 1) * limit, totalPage, totalRecord, page, limit };
-}
-
 function applyDatesAndCreator(find, query) {
   const createdAt = dateRange(query.startDate, query.endDate);
   if (createdAt) find.createdAt = createdAt;
   if (isObjectIdOrHexString(query.createdBy)) find.createdBy = query.createdBy;
 }
 
-module.exports = { tourPrices, dateRange, escapeRegex, paginate, applyDatesAndCreator };
+module.exports = { tourPrices, dateRange, escapeRegex, applyDatesAndCreator };

@@ -4,6 +4,12 @@ include ../mixins/list-pagination.pug
 
 block main 
     h1.box-title Quản lý danh mục
+    - const canEdit = permissions.includes("category-edit")
+    - const canDelete = permissions.includes("category-delete")
+    - const bulkActions = []
+    - if (canEdit) bulkActions.push({ label: "Hoạt động", value: "active" }, { label: "Tạm dừng", value: "inactive" })
+    - if (canDelete) bulkActions.push({ label: "Xóa", value: "delete" })
+
 
     //- Section 4
     .section-4 
@@ -31,28 +37,14 @@ block main
     //- Section 5
     .section-5 
         .inner-wrap 
-            +change-status(
-                `/${pathAdmin}/category/change-multi`,
-                [
-                    {
-                      label: "Hoạt động",
-                      value: "active"
-                    },
-                    {
-                      label: "Tạm dừng",
-                      value: "inactive"
-                    },
-                    {
-                      label: "Xoá",
-                      value: "delete"
-                    },
-                ]
-            )
+            if bulkActions.length
+                +change-status("/" + pathAdmin + "/category/change-multi", bulkActions)
             .inner-search
                 <i class="fa-solid fa-magnifying-glass"></i> 
                 input(type="text" placeholder="Tìm kiếm" search)
-            .inner-button-create
-                a(href=`/${pathAdmin}/category/create`) + Tạo mới    
+            if permissions.includes("category-create")
+                .inner-button-create
+                    a(href=`/${pathAdmin}/category/create`) + Tạo mới
     //- End Section 5
 
     //- Section 6
@@ -61,20 +53,23 @@ block main
             table 
                 thead 
                     tr 
-                        th 
-                            input(type="checkbox" class="inner-check" check-all)
+                        if bulkActions.length
+                            th
+                                input.inner-check(type="checkbox" check-all aria-label="Chọn tất cả danh mục")
                         th Tên danh mục
                         th(class="inner-center") Ảnh đại diện
                         th(class="inner-center") Vị trí
                         th(class="inner-center") Trạng thái
                         th Tạo bởi
                         th Cập nhật bởi
-                        th Hành động
+                        if bulkActions.length
+                            th Hành động
                 tbody 
                     each item in categoryList
                         tr 
-                            td
-                                input(type="checkbox" class="inner-check" check-item=item.id)
+                            if bulkActions.length
+                                td
+                                    input.inner-check(type="checkbox" check-item=item.id aria-label="Chọn " + item.name)
                             td #{item.name}
                             td(class="inner-center") 
                                 img(src=item.avatar, class="inner-avatar")
@@ -90,16 +85,15 @@ block main
                             td 
                                 div #{item.updatedByFullName}
                                 div.inner-time #{item.updatedAtFormat}
-                            td 
-                                .inner-buttons
-                                    a(href=`/${pathAdmin}/category/edit/${item.id}` class="inner-edit")
-                                        <i class="fa-regular fa-pen-to-square"></i>
-                                    button(
-                                        class="inner-delete"
-                                        button-delete 
-                                        data-api=`/${pathAdmin}/category/delete/${item.id}`
-                                        ) 
-                                        <i class="fa-regular fa-trash-can"></i>
+                            if bulkActions.length
+                                td
+                                    .inner-buttons
+                                        if canEdit
+                                            a.inner-edit(href="/" + pathAdmin + "/category/edit/" + item.id aria-label="Sửa danh mục " + item.name)
+                                                i.fa-regular.fa-pen-to-square(aria-hidden="true")
+                                        if canDelete
+                                            button.inner-delete(type="button" button-delete data-api="/" + pathAdmin + "/category/delete/" + item.id aria-label="Xóa danh mục " + item.name)
+                                                i.fa-regular.fa-trash-can(aria-hidden="true")
     //- End Section 6
 
     //- Section 7

@@ -1,5 +1,7 @@
 extends ../layouts/default.pug 
 
+include ../mixins/list-pagination.pug
+
 block main 
     h1.box-title Nhóm quyền
 
@@ -35,3 +37,6 @@ block main
                                         class="inner-edit"
                                         )
                                         <i class="fa-regular fa-pen-to-square"></i>
+    if !roleList.length
+        p.admin-empty Không có nhóm quyền phù hợp.
+    +listPagination(pagination, roleList.length)
