@@ -1,0 +1,26 @@
+footer.footer#lien-he
+  .container
+    .inner-top
+      label.inner-title(for="email-input") Đăng ký nhận tin về các tour mới
+      form#email-form.inner-form
+        input#email-input(placeholder="Email của bạn" name="email" type="email" autocomplete="email" required maxlength="254")
+        button(type="submit") Đăng ký
+      p.newsletter-status(data-newsletter-status aria-live="polite")
+    .inner-middle
+      nav.inner-links(aria-label="Liên kết cuối trang")
+        ul
+          li
+            a(href="/") Trang chủ
+          li
+            a(href="/search") Tất cả tour
+          li
+            a(href="/#cam-nang") Cẩm nang
+      .footer-contact
+        if settingWebsiteInfo.phone
+          a(href="tel:" + settingWebsiteInfo.phone)= settingWebsiteInfo.phone
+        if settingWebsiteInfo.email
+          a(href="mailto:" + settingWebsiteInfo.email)= settingWebsiteInfo.email
+        if settingWebsiteInfo.address
+          span= settingWebsiteInfo.address
+    .inner-bottom
+      .inner-copyright= settingWebsiteInfo.websiteName || "VietTravel"

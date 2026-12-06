@@ -1,0 +1,16 @@
+if settingWebsiteInfo.phone || settingWebsiteInfo.email || settingWebsiteInfo.address
+  .top-header
+    .container
+      .inner-wrap
+        if settingWebsiteInfo.phone
+          a.inner-item(href="tel:" + settingWebsiteInfo.phone)
+            i.fa-solid.fa-phone(aria-hidden="true")
+            = settingWebsiteInfo.phone
+        if settingWebsiteInfo.email
+          a.inner-item(href="mailto:" + settingWebsiteInfo.email)
+            i.fa-solid.fa-envelope(aria-hidden="true")
+            = settingWebsiteInfo.email
+        if settingWebsiteInfo.address
+          .inner-item
+            i.fa-solid.fa-building(aria-hidden="true")
+            = settingWebsiteInfo.address

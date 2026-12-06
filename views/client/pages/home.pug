@@ -1,0 +1,162 @@
+extends ../layouts/default.pug
+include ../mixins/product.pug
+include ../mixins/section-5.pug
+
+block main 
+    // Section 1
+    .section-1
+      .container
+        .inner-wrap
+          h1.inner-title
+            | Du lịch Châu Á - Khám phá Mỹ, Úc, Âu
+            br
+            | Đi nơi đâu bạn muốn
+          p.inner-desc
+            | Đây là nơi cung cấp thông tin chi tiết, hình ảnh hấp dẫn và lịch trình rõ ràng về các chuyến đi, giúp khách hàng dễ dàng khám phá, lựa chọn và đặt tour.
+          form.inner-form(
+            action="/search" method="get"
+            )
+            .inner-box.inner-address
+              .inner-input-group
+                img.inner-icon(src="/assets/images/icon-address.svg")
+                input.inner-input(
+                  placeholder="Bạn muốn đi đâu?"
+                  aria-label="Điểm đến" 
+                  type="text"
+                  name="locationTo"
+                  )
+                i.fa-solid.fa-angle-down.inner-down
+              if tourListSection2.length
+                .inner-suggest
+                  .inner-suggest-title Tour gợi ý
+                  .inner-suggest-list
+                    each item in tourListSection2.slice(0, 4)
+                      a.inner-item(href=`/tour/detail/${item.slug}`)
+                        .inner-item-image
+                          if item.avatar
+                            img(alt="" src=item.avatar)
+                        .inner-item-content
+                          .inner-item-title= item.name
+            .inner-box.inner-user
+              .inner-input-group
+                img.inner-icon(src="/assets/images/icon-user.svg")
+                input.inner-input(
+                  readonly="" 
+                  value="NL: 1, TE: 0, EB: 0" 
+                  placeholder="Số lượng" 
+                  type="text"
+                  )
+                i.fa-solid.fa-angle-down.inner-down
+              .inner-quantity
+                .inner-item
+                  .inner-label Người lớn
+                  .inner-count
+                    span.inner-down -
+                    input.inner-number(
+                      value="1" 
+                      readonly
+                      name="stockAdult"
+                      )
+                    span.inner-up +
+                .inner-item
+                  .inner-label Trẻ em
+                  .inner-count
+                    span.inner-down -
+                    input.inner-number(
+                      value="0" 
+                      readonly
+                      name="stockChildren"
+                      )
+                    span.inner-up +
+                .inner-item
+                  .inner-label Em bé
+                  .inner-count
+                    span.inner-down -
+                    input.inner-number(
+                      value="0" 
+                      readonly
+                      name="stockBaby"
+                      )
+                    span.inner-up +
+            .inner-box.inner-calendar
+              .inner-input-group
+                img.inner-icon(src="/assets/images/icon-calendar.svg")
+                input.inner-input(
+                  placeholder="Lịch khởi hành"
+                  aria-label="Ngày khởi hành" 
+                  type="date"
+                  name="departureDate"
+                  )
+            button.inner-button(type="submit")
+              i.fa-solid.fa-magnifying-glass
+              | Tìm Kiếm
+    // End Section 1
+    if tourListSection2.length
+      .section-2
+        .container
+          .inner-wrap
+            .inner-info
+              h2.inner-title Tour nổi bật
+              .inner-desc Khám phá lịch khởi hành và giá của các tour đang mở bán.
+              a.button-outline(href="/search") Xem tất cả tour
+            .inner-list
+              .featured-tours(tabindex="0" aria-label="Danh sách tour nổi bật")
+                each item in tourListSection2
+                  +product-item(item)
+    if categorySection4 || categorySection6
+      .section-3
+        .container
+          h2.box-title Khám phá theo danh mục
+          .destination-links
+            each entry in [[categorySection4, "/assets/images/banner-1.png"], [categorySection6, "/assets/images/banner-3.png"]]
+              if entry[0]
+                a.inner-item(href=`/category/${entry[0].slug}`)
+                  img(src=entry[0].avatar || entry[1] alt="" loading="lazy")
+                  span= entry[0].name
+    // Section 4
+    if(categorySection4)
+      .section-4
+        .container
+          h2.box-title #{categorySection4.name}
+          if (tourListSection4.length > 0)
+            .inner-wrap
+              each item in tourListSection4
+                +product-item(item)
+          else 
+              div.no-data Không có dữ liệu 
+          .inner-button
+            a.button-outline(href=`/category/${categorySection4.slug}`) Xem tất cả
+    // End Section 4
+    // Section 5
+    +section-5("/assets/images/banner-4.png", categorySection4)
+    // End Section 5
+    // Section 6
+    if(categorySection6)
+      .section-4
+        .container
+          h2.box-title #{categorySection6.name}
+          if (tourListSection6.length > 0)
+            .inner-wrap
+              each item in tourListSection6
+                +product-item(item)
+          else 
+              div.no-data Không có dữ liệu 
+          .inner-button
+            a.button-outline(href=`/category/${categorySection6.slug}`) Xem tất cả
+    // End Section 6
+    // Section 7
+    +section-5("/assets/images/banner-5.png", categorySection6)
+    // End Section 7
+    section.section-8#cam-nang
+      .container
+        h2.box-title Cẩm nang đặt tour
+        .booking-guide
+          details
+            summary Chọn điểm và ngày khởi hành
+            p Xem ngày khởi hành và các điểm đón trên trang chi tiết tour. Bạn có thể lọc theo ngày và số hành khách để tìm tour còn chỗ.
+          details
+            summary Kiểm tra thông tin trước khi đặt
+            p Trong giỏ hàng, chọn tour muốn đặt và kiểm tra số người. Hệ thống xác nhận giá và số chỗ còn lại khi bạn gửi đơn.
+          details
+            summary Xem trạng thái thanh toán
+            p Sau khi đặt tour, trang chi tiết đơn hiển thị phương thức và trạng thái thanh toán.

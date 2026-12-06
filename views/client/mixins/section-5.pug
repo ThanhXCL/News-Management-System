@@ -1,0 +1,7 @@
+mixin section-5(image, category)
+  if category
+    .section-5
+      .container
+        .inner-image
+          a(href="/category/" + category.slug)
+            img(alt="Xem " + category.name src=image loading="lazy")

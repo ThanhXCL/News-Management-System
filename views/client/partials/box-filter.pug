@@ -1,0 +1,70 @@
+.box-filter
+  .inner-head
+    .inner-title Bộ Lọc
+    button.filter-close(type="button" aria-label="Đóng bộ lọc") ×
+  .inner-body
+    if !categoryDetail
+      .inner-group
+        label.inner-label(for="catalog-category") Danh mục
+        select#catalog-category(name="category")
+          option(value="") Tất cả danh mục
+          mixin catalogCategories(categories, depth)
+            each category in categories
+              option(value=category.id)= "— ".repeat(depth) + category.name
+              +catalogCategories(category.children, depth + 1)
+          +catalogCategories(categoryList, 0)
+    .inner-group
+      label.inner-label(for="filter-from") Điểm đi
+      select#filter-from(name="locationFrom")
+        option(value="") -- Chọn điểm đi --
+        each item in cityList
+          option(value=item.id) #{item.name}
+    .inner-group
+      label.inner-label(for="filter-to") Điểm đến
+      select#filter-to(name="locationTo")
+        option(value="") -- Chọn điểm đến --
+        each item in cityList
+          option(value=item.name) #{item.name}
+    .inner-group
+      label.inner-label(for="filter-departure") Ngày khởi hành
+      input#filter-departure(
+        name="departureDate" 
+        type="date"
+        )
+    .inner-group
+      .inner-label Số Lượng Hành Khách
+      .inner-input-list
+        .inner-input-item
+          .inner-input-label Người lớn:
+          input(
+            value="0" 
+            name="stockAdult" aria-label="Số người lớn" min="0" max="100" 
+            type="number"
+            )
+        .inner-input-item
+          .inner-input-label Trẻ em:
+          input(
+            value="0" 
+            name="stockChildren" aria-label="Số trẻ em" min="0" max="100" 
+            type="number"
+            )
+        .inner-input-item
+          .inner-input-label Em bé:
+          input(
+            value="0" 
+            name="stockBaby" aria-label="Số em bé" min="0" max="100" 
+            type="number"
+            )
+    .inner-group
+      label.inner-label(for="filter-price") Giá người lớn
+      select#filter-price(name="price")
+        option(value="") -- Chọn khoảng giá --
+        option(value="0-999999") Dưới 1tr
+        option(value="1000000-2999999") Từ 1tr đến 3tr
+        option(value="3000000-5999999") Từ 3tr đến 6tr
+        option(value="6000000-9999999") Từ 6tr đến 10tr
+        option(value="10000000-") Trên 10tr
+    .inner-group
+      button.inner-button(type="button") Áp dụng
+      button.inner-filter-reset(type="button") Xóa bộ lọc
+button.inner-overlay(type="button" aria-label="Đóng bộ lọc" tabindex="-1")

@@ -1,0 +1,138 @@
+extends ../layouts/default.pug
+include ../mixins/box-breadcrumb.pug
+
+block main 
+  +box-breadcrumb(breadcrumb)
+  
+  .section-10
+    .container
+      .inner-wrap
+        .inner-left
+          - const photos = (tourDetail.images || []).filter(Boolean)
+          - if (!photos.length && tourDetail.avatar) photos.push(tourDetail.avatar)
+          if photos.length
+            .box-images
+              a.tour-photo-main(data-gallery-link href=photos[0] target="_blank" rel="noopener" aria-label="Mở ảnh kích thước đầy đủ")
+                img(data-gallery-main src=photos[0] alt=tourDetail.name)
+              if photos.length > 1
+                .tour-photo-thumbnails
+                  each photo, index in photos
+                    button(type="button" data-photo=photo aria-label="Xem ảnh " + (index + 1) aria-pressed=(index === 0 ? "true" : "false"))
+                      img(src=photo alt="" loading="lazy")
+          if tourDetail.information
+            .box-tour-info
+              .inner-title Thông tin tour
+              .inner-content !{tourDetail.information}
+              .inner-read-more(hidden)
+                button.button-outline(type="button" aria-expanded="false") Xem tất cả
+          if tourDetail.schedules && tourDetail.schedules.length
+            .box-tour-schedule
+              .inner-title-main Lịch trình tour
+              .inner-list
+                each item in tourDetail.schedules
+                  .inner-item
+                    .inner-title= item.title
+                    .inner-content !{item.description}
+        .inner-right
+          .box-tour-detail
+            - const stockAdult = tourDetail.stockAdult || 0
+            - const stockChildren = tourDetail.stockChildren || 0
+            - const stockBaby = tourDetail.stockBaby || 0
+            - const money = value => (value || 0).toLocaleString("vi-VN")
+            - const firstAdult = stockAdult > 0 ? 1 : 0
+            .inner-title-main Chuyến Đi Của Bạn
+            .inner-product
+              if tourDetail.avatar
+                .inner-image
+                  img(alt="" src=tourDetail.avatar)
+              .inner-info
+                .inner-title #{tourDetail.name}
+                //- .inner-rating
+                //-   .inner-stars
+                //-     i.fa-solid.fa-star
+                //-     i.fa-solid.fa-star
+                //-     i.fa-solid.fa-star
+                //-     i.fa-solid.fa-star
+                //-     i.fa-regular.fa-star
+                //-   .inner-number 500 lượt đánh giá
+            .inner-meta
+              //- .inner-item
+              //-   i.fa-solid.fa-ticket-simple
+              //-   span Mã Tour:
+              //-   span.inner-hl 28T00001
+              .inner-item
+                i.fa-solid.fa-calendar-days
+                span Thời Gian:
+                span.inner-hl #{tourDetail.time} 
+              .inner-item
+                i.fa-solid.fa-car
+                span Phương Tiện:
+                span.inner-hl #{tourDetail.vehicle} 
+              .inner-item
+                i.fa-solid.fa-calendar-days
+                span Ngày Khởi Hành:
+                span.inner-hl #{tourDetail.departureDateFormat} 
+            .inner-group
+              .inner-label Khởi Hành Tại:
+              select(name="locationFrom" aria-label="Điểm khởi hành")
+                option(value="" disabled selected=!(tourDetail.cityList && tourDetail.cityList.length)) Chọn điểm khởi hành
+                each item in tourDetail.cityList || []
+                  option(value=item.id) #{item.name}
+            .inner-group
+              .inner-label Số Lượng Hành Khách
+              .inner-list
+                .inner-item
+                  .inner-item-label Người lớn:
+                  .inner-item-input
+                    input(
+                      value=firstAdult 
+                      type="number"
+                      min="0"
+                      max=stockAdult aria-label="Số người lớn"
+                      input-quantity="stockAdult"
+                      data-price=(tourDetail.priceNewAdult || 0)
+                      name="quantityAdult"
+                      )
+                  .inner-item-price
+                    span(label-quantity="stockAdult")= firstAdult
+                    span x
+                    span.inner-hl #{money(tourDetail.priceNewAdult)}
+                .inner-item
+                  .inner-item-label Trẻ em:
+                  .inner-item-input
+                    input(
+                      value="0" 
+                      type="number"
+                      min="0"
+                      max=stockChildren aria-label="Số trẻ em"
+                      input-quantity="stockChildren"
+                      data-price=(tourDetail.priceNewChildren || 0)
+                      name="quantityChildren"
+                      )
+                  .inner-item-price
+                    span(label-quantity="stockChildren") 0
+                    span x
+                    span.inner-hl #{money(tourDetail.priceNewChildren)}
+                .inner-item
+                  .inner-item-label Em bé:
+                  .inner-item-input
+                    input(
+                      value="0" 
+                      type="number"
+                      min="0"
+                      max=stockBaby aria-label="Số em bé"
+                      input-quantity="stockBaby"
+                      data-price=(tourDetail.priceNewBaby || 0)
+                      name="quantityBaby"
+                      )
+                  .inner-item-price
+                    span(label-quantity="stockBaby") 0
+                    span x
+                    span.inner-hl #{money(tourDetail.priceNewBaby)}
+            .inner-total
+              .inner-label Tổng cộng:
+              .inner-price 
+                span(total-price)= money(firstAdult * (tourDetail.priceNewAdult || 0))
+                span đ
+            button.inner-button-add-cart(type="button" tour-id=tourDetail.id disabled=!(stockAdult || stockChildren || stockBaby))= (stockAdult || stockChildren || stockBaby) ? "Thêm vào giỏ hàng" : "Tour đã hết chỗ"
+            a.cart-shortcut(href="/cart") Xem giỏ hàng

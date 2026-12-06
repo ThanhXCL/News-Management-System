@@ -1,0 +1,44 @@
+doctype html 
+html 
+    head 
+        title #{pageTitle} | #{settingWebsiteInfo.websiteName || "VietTravel"}
+        meta(charset="UTF-8")
+        meta(
+          content="width=device-width, initial-scale=1.0" 
+          name="viewport"
+          )
+        link(
+          href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.7.2/css/all.min.css" 
+          rel="stylesheet"
+          )
+        link(
+          href="https://cdn.jsdelivr.net/npm/swiper@12/swiper-bundle.min.css" 
+          rel="stylesheet"
+          )
+        link(
+          href="https://cdnjs.cloudflare.com/ajax/libs/viewerjs/1.11.7/viewer.css" 
+          rel="stylesheet"
+          )
+        link(
+          rel="stylesheet", 
+          href="https://cdn.jsdelivr.net/npm/notyf@3/notyf.min.css"
+          )
+        link(
+          href="/assets/css/style.css" 
+          rel="stylesheet"
+          )
+
+    body 
+      include ../partials/top-header.pug
+
+      include ../partials/header.pug 
+
+      main
+        block main 
+
+      include ../partials/footer.pug 
+
+
+      script(defer src="https://cdn.jsdelivr.net/npm/notyf@3/notyf.min.js") 
+      script(defer src="/admin/assets/js/notify.js") 
+      script(defer src="/assets/js/script.js")

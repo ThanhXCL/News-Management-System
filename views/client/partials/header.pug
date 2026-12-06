@@ -1,0 +1,33 @@
+header.header
+  .container
+    .inner-wrap
+      button.inner-menu-mobile(type="button" aria-label="Mở danh mục" aria-expanded="false" aria-controls="site-navigation")
+        i.fa-solid.fa-bars(aria-hidden="true")
+      .inner-logo
+        a(href="/" aria-label="Trang chủ")
+          img.brand-logo(alt=settingWebsiteInfo.websiteName || "VietTravel" src=settingWebsiteInfo.logo || "/assets/images/logo-viettravel.png")
+      nav#site-navigation.inner-menu(aria-label="Danh mục tour")
+        button.inner-overlay(type="button" tabindex="-1" aria-label="Đóng danh mục")
+        ul
+          li
+            a(href="/") Trang chủ
+          li
+            a(href="/search") Tất cả tour
+          each item in categoryList
+            li
+              a(href="/category/" + item.slug)= item.name
+              if item.children && item.children.length
+                button.submenu-toggle(type="button" aria-label="Xem nhóm thuộc " + item.name aria-expanded="false")
+                  i.fa-solid.fa-caret-down(aria-hidden="true")
+                ul
+                  each child in item.children
+                    li
+                      a(href="/category/" + child.slug)= child.name
+          li
+            a(href="/#cam-nang") Cẩm nang
+          li
+            a(href="#lien-he") Liên hệ
+      .inner-cart
+        a(href="/cart" aria-label="Giỏ hàng")
+          img.brand-logo(alt="" src="/assets/images/Icon.svg")
+          span(mini-cart) 0

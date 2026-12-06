@@ -1,0 +1,28 @@
+mixin product-item(item)
+  - const price = item.priceNewAdult ?? item.priceAdult
+  - const format = value => value.toLocaleString("vi-VN") + " đ"
+  .product-item
+    .inner-image
+      a(href="/tour/detail/" + item.slug aria-label=item.name)
+        if item.avatar
+          img(alt="" src=item.avatar loading="lazy")
+    if item.discount > 0
+      .inner-discount
+        i.fa-solid.fa-bolt(aria-hidden="true")
+        | Giảm #{item.discount}%
+    .inner-content
+      h3.inner-title
+        a(href="/tour/detail/" + item.slug)= item.name
+      .inner-prices
+        if price != null && item.priceAdult > price
+          .inner-price-old= format(item.priceAdult)
+        .inner-price-new= price == null ? "Liên hệ" : format(price)
+      .inner-desc
+        if item.departureDateFormat
+          .inner-desc-item Ngày khởi hành: #[b #{item.departureDateFormat}]
+        if item.time
+          .inner-desc-item Thời gian: #[b #{item.time}]
+      .inner-meta
+        .inner-stock
+          .inner-label Số chỗ người lớn
+          .inner-number= item.stockAdult || 0

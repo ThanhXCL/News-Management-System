@@ -1,0 +1,20 @@
+mixin box-breadcrumb(breadcrumb)
+  - const current = breadcrumb[breadcrumb.length - 1]
+  .box-breadcrumb
+    .inner-image
+      img(alt="" src=current.avatar || "/assets/images/background-1.jpg")
+    .inner-content
+      .container
+        h1.inner-title= current.name
+        nav.inner-links(aria-label="Đường dẫn")
+          ul
+            li
+              a(href="/") Trang chủ
+              i.fa-solid.fa-angles-right(aria-hidden="true")
+            each item, index in breadcrumb
+              li
+                if index === breadcrumb.length - 1
+                  span(aria-current="page")= item.name
+                else
+                  a(href="/category/" + item.slug)= item.name
+                  i.fa-solid.fa-angles-right(aria-hidden="true")

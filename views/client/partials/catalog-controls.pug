@@ -1,0 +1,11 @@
+.inner-info-2
+  .inner-sort
+    .inner-label Sắp xếp
+    each option in sortOptions
+      button.inner-item(type="button" class=(option.key === activeSort ? "active" : "") data-catalog-sort=option.key aria-pressed=(option.key === activeSort ? "true" : "false"))
+        = option.label + " "
+        i(class="fa-solid " + option.icon aria-hidden="true")
+  .inner-total-item Tất cả #[b #{pagination.totalRecord} tour]
+  button.inner-filter-mobile(type="button" aria-expanded="false" aria-controls="catalog-filter")
+    | Bộ lọc
+    i.fa-solid.fa-filter(aria-hidden="true")
