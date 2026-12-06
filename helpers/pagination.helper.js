@@ -14,13 +14,16 @@ function paginationFor(totalRecord, { query, limit, sizes, requested }) {
   const filters = Object.entries(query).filter(([name, value]) =>
     name !== "page" && name !== "perPage" && typeof value === "string");
   const link = number => "?" + new URLSearchParams([...filters, ["perPage", limit], ["page", number]]);
-  const candidates = [...new Set([1, page - 1, page, page + 1, totalPage])]
-    .filter(number => number >= 1 && number <= totalPage).sort((a, b) => a - b);
+  const candidates = totalPage <= 7
+    ? Array.from({ length: totalPage }, (_, index) => index + 1)
+    : [...new Set([1, page - 1, page, page + 1, totalPage])]
+      .filter(number => number >= 1 && number <= totalPage).sort((a, b) => a - b);
   const links = candidates.map((number, index) => ({
     number, href: link(number), gap: index > 0 && number - candidates[index - 1] > 1,
   }));
   return {
     skip: (page - 1) * limit, totalPage, totalRecord, page, limit, sizes, filters, links, link,
+    canonicalLink: query.page !== undefined && query.page !== String(page) ? link(page) : null,
     previous: page > 1 ? link(page - 1) : null,
     next: page < totalPage ? link(page + 1) : null,
   };

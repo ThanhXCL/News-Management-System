@@ -40,3 +40,9 @@
     outline: 2px solid var(--color-primary, #335cc5);
     outline-offset: 2px;
 }
+
+.list-pagination.pagination-numbers-only {
+    justify-content: center;
+    padding-top: 14px;
+    border-top: 1px solid #dce4f0;
+}

@@ -23,7 +23,9 @@ module.exports.list = async (req, res) => {
   if (price) find.priceNewAdult = price.range;
   const departureDate = dateRange(query.departureFrom, query.departureTo);
   if (departureDate) find.departureDate = departureDate;
-  const pagination = await paginate(Tour, find, query);
+  const pageSize = 6;
+  const pagination = await paginate(Tour, find, query, { defaultSize: pageSize, sizes: [pageSize] });
+  if (pagination.canonicalLink) return res.redirect(pagination.canonicalLink);
 
   const tourList = await Tour
     .find(find)
