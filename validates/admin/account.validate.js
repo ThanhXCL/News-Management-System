@@ -12,15 +12,16 @@ module.exports.registerPost = async (req, res, next) => {
         "string.max": "Họ tên không được vượt quá 50 ký tự!",
       }),
     email: Joi.string()
-      .email()
+      .trim().lowercase().email({ tlds: false })
       .required()
       .messages({
         "string.empty": "Vui lòng nhập email!",
         "string.email": "Email không đúng định dạng!",
       }),
     password: Joi.string()
-      .min(8)
+      .min(8).max(72)
       .custom((value, helpers) => {
+        if (Buffer.byteLength(value) > 72) return helpers.error("string.max", { limit: 72 });
         if (!/[A-Z]/.test(value)) {
           return helpers.error('password.uppercase');
         }
@@ -46,7 +47,7 @@ module.exports.registerPost = async (req, res, next) => {
       }),
   })
 
-  const { error } = schema.validate(req.body);
+  const { error, value } = schema.validate(req.body);
 
   if (error) {
     const errorMessage = error.details[0].message;
@@ -58,13 +59,14 @@ module.exports.registerPost = async (req, res, next) => {
     return;
   }
 
+  req.body = value;
   next();
 }
 
 module.exports.loginPost = async (req, res, next) => {
   const schema = Joi.object({
     email: Joi.string()
-      .email()
+      .trim().lowercase().email({ tlds: false })
       .required()
       .messages({
         "string.empty": "Vui lòng nhập email!",
@@ -78,7 +80,7 @@ module.exports.loginPost = async (req, res, next) => {
     rememberPassword: Joi.boolean(),
   })
 
-  const { error } = schema.validate(req.body);
+  const { error, value } = schema.validate(req.body);
 
   if (error) {
     const errorMessage = error.details[0].message;
@@ -90,13 +92,14 @@ module.exports.loginPost = async (req, res, next) => {
     return;
   }
 
+  req.body = value;
   next();
 }
 
 module.exports.forgotPasswordPost = async (req, res, next) => {
   const schema = Joi.object({
     email: Joi.string()
-      .email()
+      .trim().lowercase().email({ tlds: false })
       .required()
       .messages({
         "string.empty": "Vui lòng nhập email!",
@@ -104,7 +107,7 @@ module.exports.forgotPasswordPost = async (req, res, next) => {
       }),
   })
 
-  const { error } = schema.validate(req.body);
+  const { error, value } = schema.validate(req.body);
 
   if (error) {
     const errorMessage = error.details[0].message;
@@ -116,26 +119,27 @@ module.exports.forgotPasswordPost = async (req, res, next) => {
     return;
   }
 
+  req.body = value;
   next();
 }
 
 module.exports.otpPasswordPost = async (req, res, next) => {
   const schema = Joi.object({
     email: Joi.string()
-      .email()
+      .trim().lowercase().email({ tlds: false })
       .required()
       .messages({
         "string.empty": "Vui lòng nhập email!",
         "string.email": "Email không đúng định dạng!",
       }),
-    otp: Joi.string()
+    otp: Joi.string().trim().pattern(/^\d{6}$/)
       .required()
       .messages({
         "string.empty": "Vui lòng nhập mã OTP!",
       }),
   })
 
-  const { error } = schema.validate(req.body);
+  const { error, value } = schema.validate(req.body);
 
   if (error) {
     const errorMessage = error.details[0].message;
@@ -147,14 +151,16 @@ module.exports.otpPasswordPost = async (req, res, next) => {
     return;
   }
 
+  req.body = value;
   next();
 }
 
 module.exports.resetPasswordPost = async (req, res, next) => {
   const schema = Joi.object({
     password: Joi.string()
-      .min(8)
+      .min(8).max(72)
       .custom((value, helpers) => {
+        if (Buffer.byteLength(value) > 72) return helpers.error("string.max", { limit: 72 });
         if (!/[A-Z]/.test(value)) {
           return helpers.error('password.uppercase');
         }
@@ -180,7 +186,7 @@ module.exports.resetPasswordPost = async (req, res, next) => {
       }),
   })
 
-  const { error } = schema.validate(req.body);
+  const { error, value } = schema.validate(req.body);
 
   if (error) {
     const errorMessage = error.details[0].message;
@@ -192,5 +198,6 @@ module.exports.resetPasswordPost = async (req, res, next) => {
     return;
   }
 
+  req.body = value;
   next();
 }

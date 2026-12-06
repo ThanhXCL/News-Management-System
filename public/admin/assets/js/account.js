@@ -1,7 +1,7 @@
 // Login Form
 const loginForm = document.querySelector("#login-form");
 if (loginForm) {
-    const validator = new JustValidate('#login-form');
+    const validator = createFormValidator('#login-form');
 
     validator
         .addField('#email', [
@@ -60,7 +60,7 @@ if (loginForm) {
 // Register Form
 const registerForm = document.querySelector("#register-form");
 if (registerForm) {
-    const validator = new JustValidate('#register-form');
+    const validator = createFormValidator('#register-form');
 
     validator
         .addField('#fullName', [
@@ -166,7 +166,7 @@ if (registerForm) {
 // Forgot Password Form
 const forgotPasswordForm = document.querySelector("#forgot-password-form");
 if (forgotPasswordForm) {
-    const validator = new JustValidate('#forgot-password-form');
+    const validator = createFormValidator('#forgot-password-form');
 
     validator
         .addField('#email', [
@@ -205,7 +205,7 @@ if (forgotPasswordForm) {
                         //     message: data.message
                         // }));
                         drawNotify(data.code, data.message);
-                        window.location.href = `/${pathAdmin}/account/otp-password?email=${email}`;
+                        window.location.href = `/${pathAdmin}/account/otp-password?email=${encodeURIComponent(email)}`;
                     }
                 })
         })
@@ -215,7 +215,7 @@ if (forgotPasswordForm) {
 // OTP Password Form
 const otpPasswordForm = document.querySelector("#otp-password-form");
 if (otpPasswordForm) {
-    const validator = new JustValidate('#otp-password-form');
+    const validator = createFormValidator('#otp-password-form');
 
     validator
         .addField('#otp', [
@@ -264,7 +264,7 @@ if (otpPasswordForm) {
 // Reset Password Form
 const resetPasswordForm = document.querySelector("#reset-password-form");
 if (resetPasswordForm) {
-    const validator = new JustValidate('#reset-password-form');
+    const validator = createFormValidator('#reset-password-form');
 
     validator
         .addField('#password', [
