@@ -1,0 +1,77 @@
+extends ../layouts/default.pug 
+
+block main 
+    h1.box-title Tài khoản quản trị
+
+    - const canManage = permissions.includes("account-manage") && permissions.includes("role-manage")
+    .section-4
+        .inner-wrap
+            .inner-item Bộ lọc
+            .inner-item
+                select(filter-status aria-label="Trạng thái tài khoản")
+                    option(value="") Trạng thái
+                    option(value="initial") Khởi tạo
+                    option(value="active") Hoạt động
+                    option(value="inactive") Tạm dừng
+            .inner-item
+                input(type="date" filter-start-date aria-label="Ngày tạo từ")
+                span –
+                input(type="date" filter-end-date aria-label="Ngày tạo đến")
+            .inner-item
+                select(data-filter="role" aria-label="Nhóm quyền")
+                    option(value="") Nhóm quyền
+                    each role in roleList
+                        option(value=role.id)= role.name
+            .inner-item.inner-reset(filter-reset) Xóa bộ lọc
+    .section-5
+        .inner-wrap
+            .inner-search
+                i.fa-solid.fa-magnifying-glass
+                input(type="text" placeholder="Tên, email hoặc số điện thoại" search)
+            if canManage
+                .inner-button-create
+                    a(href=`/${pathAdmin}/setting/account-admin/create`) + Tạo mới
+
+    //- Section 6
+    .section-6 
+        .table-2 
+            table 
+                thead 
+                    tr 
+                        th Họ tên
+                        th(class="inner-center") Ảnh đại diện
+                        th Email
+                        th Số điện thoại
+                        th Nhóm quyền
+                        th Chức vụ
+                        th Trạng thái 
+                        if canManage
+                            th Hành động
+                tbody 
+                    each item in accountAdminList
+                        tr 
+                            td #{item.fullName}
+                            td(class="inner-center") 
+                                img(src=item.avatar, class="inner-avatar")
+                            td #{item.email}
+                            td #{item.phone}
+                            td #{item.roleName}
+                            td #{item.positionCompany}
+                            td
+                                if (item.status == "initial")
+                                    .badge.badge-orange Khởi tạo
+                                else if (item.status == "active")
+                                    .badge.badge-green Hoạt động
+                                else if (item.status == "inactive")
+                                    .badge.badge-red Tạm dừng 
+                            if canManage
+                                td
+                                    .inner-buttons
+                                        a.inner-edit(href=`/${pathAdmin}/setting/account-admin/edit/${item.id}` aria-label="Sửa tài khoản")
+                                            i.fa-regular.fa-pen-to-square
+    if pagination.totalRecord
+        .section-7
+            span.inner-label Hiển thị #{pagination.skip + 1} – #{pagination.skip + accountAdminList.length} của #{pagination.totalRecord}
+            select.inner-pagination(box-pagination aria-label="Trang tài khoản")
+                - for (let page = 1; page <= pagination.totalPage; page++)
+                    option(value=page selected=(page === pagination.page)) Trang #{page}
