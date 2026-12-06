@@ -1,17 +1,21 @@
 header.header
-    .inner-logo 
-        a(href=`/${pathAdmin}`)
-            span HKDN 
-            span Nhóm 8 
-    .inner-wrap 
-        .inner-account
+    .inner-logo
+        a.admin-brand(href="/" + pathAdmin)
+            span.admin-brand-mark(aria-hidden="true")
+                i.fa-solid.fa-compass
+            span.admin-brand-name HKDN Nhóm 8
+    .inner-wrap
+        a.admin-public-link(href="/")
+            i.fa-solid.fa-arrow-up-right-from-square(aria-hidden="true")
+            span Xem website
+        a.inner-account(href="/" + pathAdmin + "/profile/edit" aria-label="Thông tin tài khoản")
             .inner-avatar
                 if account.avatar
                     img(src=account.avatar alt="")
                 else
                     span(aria-hidden="true")= (account.fullName || "A").trim().charAt(0).toUpperCase() || "A"
             .inner-text
-                .inner-name #{account.fullName}
-                .inner-role #{account.roleName}
+                .inner-name(title=account.fullName)= account.fullName
+                .inner-role(title=account.roleName)= account.roleName || "Chưa gán quyền"
         button.inner-button-menu(type="button" aria-label="Mở menu quản trị" aria-controls="admin-navigation" aria-expanded="false")
-            <i class="fa-solid fa-bars"></i>
+            i.fa-solid.fa-bars(aria-hidden="true")

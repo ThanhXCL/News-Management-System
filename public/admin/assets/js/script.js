@@ -121,84 +121,75 @@ function appendTourImages(formData, edit) {
   }
 }
 
-// Revenue Chart 
-const drawRevenueChart = (currentDate) => {
-  // Lấy tháng/năm hiện tại 
-  const currentMonth = currentDate.getMonth() + 1;
-  const currentYear = currentDate.getFullYear();
+const revenueChart = document.querySelector("#revenue-chart");
+if (revenueChart) {
+  const monthControl = document.querySelector("#report-month");
+  const yearControl = document.querySelector("#report-year");
+  const message = document.querySelector("#revenue-message");
+  let request;
+  let chart;
 
-  // Lấy tháng/năm trước 
-  const prevDate = new Date(currentYear, currentDate.getMonth() - 1, 1); // prev (previous)
-  const prevMonth = prevDate.getMonth() + 1;
-  const prevYear = prevDate.getFullYear();
+  async function drawRevenueChart() {
+    request?.abort();
+    const activeRequest = new AbortController();
+    request = activeRequest;
+    const currentMonth = Number(monthControl.value);
+    const currentYear = Number(yearControl.value);
+    const previous = new Date(currentYear, currentMonth - 2, 1);
+    const prevMonth = previous.getMonth() + 1;
+    const prevYear = previous.getFullYear();
+    const days = Math.max(new Date(currentYear, currentMonth, 0).getDate(), new Date(prevYear, prevMonth, 0).getDate());
+    const arrayDay = Array.from({ length: days }, (_, index) => index + 1);
 
-  // Lấy ra số ngày nhiều nhất 
-  const totalDayCurrentMonth = new Date(currentYear, currentMonth, 0).getDate();
-  const totalDayPrevMonth = new Date(prevYear, prevMonth, 0).getDate();
-  const totalDayMax = totalDayCurrentMonth > totalDayPrevMonth ? totalDayCurrentMonth : totalDayPrevMonth;
-  const arrayDay = [];
-
-  for (let i = 1; i <= totalDayMax; i++) {
-    arrayDay.push(i);
-  }
-
-  const dataFinal = {
-    currentMonth: currentMonth,
-    currentYear: currentYear,
-    prevMonth: prevMonth,
-    prevYear: prevYear,
-    arrayDay: arrayDay
-  };
-
-  fetch(`/${pathAdmin}/dashboard/revenue-chart`, {
-    method: "Post",
-    headers: {
-      "Content-Type": "application/json"
-    },
-    body: JSON.stringify(dataFinal)
-  })
-    .then(res => res.json())
-    .then(data => {
-      const innerChart = document.querySelector(".section-2 .inner-chart");
-      innerChart.innerHTML = `<canvas></canvas>`;
-      const canvas = innerChart.querySelector("canvas");
-      new Chart(canvas, {
-        type: 'line',
+    message.hidden = true;
+    revenueChart.parentElement.setAttribute("aria-busy", "true");
+    try {
+      const response = await fetch("/" + pathAdmin + "/dashboard/revenue-chart", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ currentMonth, currentYear, prevMonth, prevYear, arrayDay }),
+        signal: activeRequest.signal,
+      });
+      const data = await response.json();
+      if (activeRequest.signal.aborted) return;
+      if (!response.ok || data.code !== "success" || typeof Chart !== "function") {
+        throw new Error("Không tải được biểu đồ");
+      }
+      chart?.destroy();
+      chart = new Chart(revenueChart, {
+        type: "line",
         data: {
           labels: arrayDay,
           datasets: [
-            {
-              label: `Tháng ${prevMonth}/${prevYear}`,
-              data: data.dataPrevMonth,
-              borderColor: "#FE6383",
-              borderWidth: 1.5
-            },
-            {
-              label: `Tháng ${currentMonth}/${currentYear}`,
-              data: data.dataCurrentMonth,
-              borderColor: "#36A1EA",
-              borderWidth: 1.5
-            }
-          ]
+            { label: "Tháng " + prevMonth + "/" + prevYear, data: data.dataPrevMonth, borderColor: "#FE6383", pointRadius: 0 },
+            { label: "Tháng " + currentMonth + "/" + currentYear, data: data.dataCurrentMonth, borderColor: "#36A1EA", pointRadius: 0 },
+          ],
         },
         options: {
-          maintainAspectRatio: false
-        }
+          maintainAspectRatio: false,
+          interaction: { mode: "index", intersect: false },
+          scales: {
+            x: { ticks: { maxRotation: 0, maxTicksLimit: 9 } },
+            y: { ticks: { maxTicksLimit: 6 }, beginAtZero: true, min: 0 },
+          },
+        },
       });
-    })
-}
+      revenueChart.setAttribute("aria-label", "Biểu đồ doanh thu tháng " + currentMonth + " năm " + currentYear);
+    } catch (error) {
+      if (activeRequest.signal.aborted) return;
+      chart?.destroy();
+      chart = undefined;
+      message.textContent = "Chưa tải được biểu đồ. Vui lòng thử lại.";
+      message.hidden = false;
+    } finally {
+      if (!activeRequest.signal.aborted) revenueChart.parentElement.removeAttribute("aria-busy");
+    }
+  }
 
-const revenueChart = document.querySelector("#revenue-chart");
-if (revenueChart) {
-  const now = new Date();
-  const inputChangeMonth = document.querySelector("[input-change-month]");
-  inputChangeMonth.value = now.getFullYear() + "-" + String(now.getMonth() + 1).padStart(2, "0");
-  drawRevenueChart(now);
-  inputChangeMonth.addEventListener("change", () => {
-    if (inputChangeMonth.value) drawRevenueChart(new Date(inputChangeMonth.value + "-01T12:00:00"));
-  });
+  monthControl.addEventListener("change", drawRevenueChart);
+  yearControl.addEventListener("change", drawRevenueChart);
+  drawRevenueChart();
 }
-// End Revenue Chart 
 
 // Category Create Form
 const categoryCreateForm = document.querySelector("#category-create-form");
@@ -1132,26 +1123,11 @@ if (sider) {
     const splitHref = href.split("/");
     if (splitPathNameCurrent[1] == splitHref[1] && splitPathNameCurrent[2] == splitHref[2]) {
       item.classList.add("active");
+      item.setAttribute("aria-current", "page");
     }
   })
 }
 // End Sider
-
-// Logout
-const buttonLogout = document.querySelector(".sider .inner-logout");
-if (buttonLogout) {
-  buttonLogout.addEventListener("click", () => {
-    fetch(`/${pathAdmin}/account/logout`, {
-      method: "POST",
-    })
-      .then(res => res.json())
-      .then(data => {
-        drawNotify(data.code, data.message);
-        window.location.href = `/${pathAdmin}/account/login`;
-      })
-  })
-}
-// End Logout 
 
 // Button Delete
 const listButtonDelete = document.querySelectorAll("[button-delete]");

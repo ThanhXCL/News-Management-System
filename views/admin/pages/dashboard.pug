@@ -1,47 +1,49 @@
 extends ../layouts/default.pug
-
 include ../mixins/order-table.pug
 
 block main
-    if  (permissions.includes("dashboard-view"))
-        h1.box-title Tổng quan
+    .dashboard-head
+        div
+            h1.box-title Tổng quan
+            p.dashboard-description Theo dõi đơn hàng và doanh thu của VietTravel.
+        if permissions.includes("tour-create")
+            a.admin-primary-action(href="/" + pathAdmin + "/tour/create")
+                i.fa-solid.fa-plus(aria-hidden="true")
+                | Tạo tour
+    .dashboard-metrics
+        each metric in [{label:"Đơn hàng",value:overview.totalOrder,icon:"fa-receipt",tone:"blue"}, {label:"Chờ xử lý",value:overview.pendingOrder,icon:"fa-clock",tone:"amber"}, {label:"Doanh thu đã thu",value:overview.totalRevenue,icon:"fa-chart-line",tone:"green",currency:true}, {label:"Tài khoản quản trị",value:overview.totalAdmin,icon:"fa-user-shield",tone:"violet"}]
+            .dashboard-metric
+                span(class="dashboard-metric-icon tone-" + metric.tone aria-hidden="true")
+                    i(class="fa-solid " + metric.icon)
+                div
+                    .dashboard-metric-label= metric.label
+                    .dashboard-metric-value= metric.value.toLocaleString("vi-VN") + (metric.currency ? " đ" : "")
 
-        //- Section 1
-        .section-1
-            .inner-item 
-                .inner-icon 
-                    img(src="/admin/assets/images/section-1-icon-1.svg", alt="")
-                .inner-content 
-                    .inner-title Tài khoản quản trị 
-                    .inner-number #{overview.totalAdmin.toLocaleString("vi-VN")}
-            .inner-item 
-                .inner-icon 
-                    img(src="/admin/assets/images/section-1-icon-2.svg", alt="")
-                .inner-content 
-                    .inner-title Đơn hàng
-                    .inner-number #{overview.totalOrder.toLocaleString("vi-VN")}
-            .inner-item 
-                .inner-icon 
-                    img(src="/admin/assets/images/section-1-icon-3.svg", alt="")
-                .inner-content 
-                    .inner-title Doanh thu
-                    .inner-number #{overview.totalRevenue.toLocaleString("vi-VN")}đ
-        //- End Section 1
+    section.section-2.dashboard-panel(aria-labelledby="revenue-heading")
+        .inner-head
+            div
+                h2.inner-title#revenue-heading Doanh thu theo tháng
+                p.dashboard-description So sánh với tháng liền trước.
+            .inner-filter.revenue-period
+                - const reportDate = new Date()
+                .revenue-period-field
+                    label(for="report-month") Tháng
+                    select#report-month
+                        - for (let month = 1; month <= 12; month++)
+                            option(value=month selected=(month === reportDate.getMonth() + 1)) Tháng #{month}
+                .revenue-period-field
+                    label(for="report-year") Năm
+                    select#report-year
+                        - for (let year = reportDate.getFullYear() + 1; year >= 1900; year--)
+                            option(value=year selected=(year === reportDate.getFullYear()))= year
+        p.revenue-message#revenue-message(role="status" hidden)
+        .inner-chart
+            canvas#revenue-chart(role="img" aria-label="Biểu đồ doanh thu theo ngày")
 
-        //- Section 2
-        .section-2 
-            .inner-head 
-                .inner-title Biểu đồ doanh thu
-                .inner-filter 
-                    input(type="month" input-change-month aria-label="Tháng xem báo cáo")
-            .inner-chart 
-                canvas(id="revenue-chart")
-        //- End Section 2
-
-        if permissions.includes("order-view")
-            .section-3
-                .inner-title Đơn hàng mới
-                .table-1.mobile-records
-                    +orderTable(recentOrders, false)
-                if recentOrders.length
-                    a(href=`/${pathAdmin}/order/list`) Xem tất cả đơn hàng
+    if permissions.includes("order-view")
+        section.section-3.dashboard-panel(aria-labelledby="recent-orders-heading")
+            .dashboard-panel-heading
+                h2.inner-title#recent-orders-heading Đơn hàng mới
+                a.dashboard-link(href="/" + pathAdmin + "/order/list") Xem tất cả đơn hàng
+            .table-1.mobile-records
+                +orderTable(recentOrders, false)

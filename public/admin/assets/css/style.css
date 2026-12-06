@@ -589,16 +589,38 @@ button {
     color: var(--color-text);
 }
 
-.section-2 .inner-head .inner-filter input {
-    height: 28px;
-    width: 180px;
-    border: 0.6px solid #D5D5D5;
-    border-radius: 4px;
-    background-color: #FCFDFD;
-    font-weight: 600;
+.revenue-period {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+}
+
+.revenue-period-field {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+}
+
+.revenue-period-field label {
     font-size: 12px;
+    color: #525868;
+}
+
+.revenue-period-field select {
+    min-height: 40px;
+    width: 100%;
+    padding: 6px 8px;
+    border: 1px solid #d6deed;
+    border-radius: 8px;
+    background: #fff;
     color: var(--color-text);
-    padding: 0 16px;
+    font: inherit;
+    font-size: 16px;
+}
+
+.revenue-message {
+    margin: 0 0 8px;
+    color: #a31635;
 }
 
 .section-2 .inner-chart {
@@ -1579,9 +1601,6 @@ button {
 }
 
 @media (max-width: 640px) {
-    .header .inner-logo { font-size: 18px; white-space: nowrap; }
-    .header .inner-account .inner-role { display: none; }
-    .header .inner-account .inner-name { max-width: 100px; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
     .header .inner-account .inner-avatar { flex: 0 0 36px; width: 36px; height: 36px; }
     .mobile-records table {
         display: block;
@@ -1628,4 +1647,196 @@ button {
     .mobile-records td[data-label="Tour"], .mobile-records td[data-label="Hành động"] { grid-column: 1 / -1; }
     .mobile-records .inner-list { min-width: 0; }
     .mobile-records .inner-buttons { justify-content: flex-start; }
+}
+
+.header .inner-account,
+.header .inner-account .inner-text {
+    min-width: 0;
+}
+.header .inner-account .inner-avatar {
+    flex-shrink: 0;
+}
+.header .inner-account .inner-name,
+.header .inner-account .inner-role {
+    display: block;
+    line-height: 1.3;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+.tour-card-meta,
+.tour-metric-heading {
+    display: none;
+}
+.tour-records td.tour-name {
+    min-width: 132px;
+    font-weight: 700;
+}
+.tour-records .tour-metric {
+    display: flex;
+    justify-content: space-between;
+    gap: 8px;
+    white-space: nowrap;
+}
+.tour-records .tour-metric span {
+    color: #525868;
+    font-weight: 500;
+}
+.tour-records .tour-metric strong {
+    font-variant-numeric: tabular-nums;
+}
+.tour-photo-empty {
+    display: grid;
+    place-items: center;
+    width: 48px;
+    height: 48px;
+    border-radius: 8px;
+    background: #f0f3fa;
+    color: #586985;
+}
+.tour-records .tour-status .badge {
+    padding: 4px 8px;
+    white-space: nowrap;
+}
+.tour-records .badge-green { color: #087858; }
+.tour-records .badge-red { color: #ae2920; }
+
+@media (max-width: 767.98px) {
+    .header .inner-logo a {
+        font-size: clamp(16px, 3.7vw, 22px);
+        white-space: nowrap;
+    }
+    .header .inner-wrap {
+        min-width: 0;
+        gap: clamp(8px, 2vw, 16px);
+    }
+    .header .inner-account { gap: 7px; }
+    .header .inner-account .inner-avatar {
+        flex: 0 0 34px;
+        width: 34px;
+        height: 34px;
+    }
+    .header .inner-account .inner-role { font-size: 11px; }
+    .header .inner-button-menu { flex: 0 0 33px; min-height: 42px; }
+    .section-2 { padding: clamp(16px, 4vw, 24px); }
+    .section-2 .inner-head { margin-bottom: 16px; gap: 12px; }
+    .section-2 .inner-head .inner-title { font-size: 21px; }
+    .revenue-period-field { min-width: 84px; }
+
+    .tour-records table {
+        display: block;
+        min-width: 0;
+        border: 0;
+        background: transparent;
+    }
+    .tour-records thead { display: none; }
+    .tour-records tbody { display: block; }
+    .tour-records tbody tr {
+        display: grid;
+        grid-template-columns: 22px 48px minmax(0, 1fr) minmax(90px, 1fr);
+        grid-template-areas:
+            "check photo name name"
+            "check photo status status"
+            "prices prices prices stock"
+            "details details actions actions";
+        align-items: start;
+        gap: 4px 10px;
+        margin-bottom: 12px;
+        padding: 12px;
+        border: 1px solid #e0e5ef;
+        border-radius: 12px;
+        background: #fff;
+    }
+    .tour-records tbody tr td {
+        display: block;
+        min-width: 0;
+        padding: 0;
+        border: 0;
+        text-align: left;
+    }
+    .tour-records td.tour-select { grid-area: check; align-self: center; }
+    .tour-records .inner-check { margin: 0; }
+    .tour-records td.tour-photo { grid-area: photo; }
+    .tour-records .tour-photo img {
+        display: block;
+        width: 48px;
+        height: 48px;
+        border-radius: 8px;
+    }
+    .tour-records td.tour-name {
+        grid-area: name;
+        font-size: 16px;
+        overflow-wrap: anywhere;
+    }
+    .tour-records td.tour-status { grid-area: status; text-align: left; }
+    .tour-records td.tour-prices { grid-area: prices; }
+    .tour-records td.tour-stock { grid-area: stock; }
+    .tour-records td.tour-prices,
+    .tour-records td.tour-stock {
+        margin-top: 9px;
+        padding: 8px;
+        border-radius: 8px;
+        background: #f5f7fb;
+        font-size: 12px;
+    }
+    .tour-records td.tour-stock { padding-inline: 6px; }
+    .tour-records .tour-metric { gap: 4px; }
+    .tour-records .tour-metric + .tour-metric { margin-top: 5px; }
+    .tour-metric-heading {
+        display: block;
+        margin-bottom: 6px;
+        color: #3b4861;
+        font-weight: 700;
+    }
+    .tour-records td.tour-position { grid-area: details; }
+    .tour-records td.tour-actions { grid-area: actions; justify-self: end; }
+    .tour-records td.tour-position,
+    .tour-records td.tour-actions { margin-top: 4px; }
+    .tour-records td.tour-audit,
+    .tour-position-value { display: none; }
+    .tour-card-meta {
+        display: block;
+        font-size: 13px;
+    }
+    .tour-card-meta summary {
+        min-height: 40px;
+        padding: 11px 3px;
+        cursor: pointer;
+        color: #3857a4;
+    }
+    .tour-card-meta dl {
+        display: grid;
+        gap: 4px;
+        margin: 0;
+        overflow-wrap: anywhere;
+    }
+    .tour-card-meta dt { color: #525868; }
+    .tour-card-meta dd { margin: 0 0 4px; }
+    .tour-actions .inner-buttons a,
+    .tour-actions .inner-buttons button {
+        display: inline-grid;
+        min-width: 42px;
+        min-height: 40px;
+        padding: 8px;
+        place-items: center;
+        font-size: 15px;
+    }
+}
+
+@media (max-width: 380px) {
+    .header .inner-account .inner-avatar { display: none; }
+}
+
+.header .inner-account .inner-name { font-size: 14px; }
+
+@media (max-width: 767.98px) {
+    .tour-records-readonly tbody tr {
+        grid-template-columns: 48px minmax(0, 1fr) minmax(90px, 1fr);
+        grid-template-areas:
+            "photo name name"
+            "photo status status"
+            "prices prices stock"
+            "details details details";
+    }
 }

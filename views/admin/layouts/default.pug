@@ -10,6 +10,7 @@ html
         link(rel="stylesheet", href="https://cdn.jsdelivr.net/npm/notyf@3/notyf.min.css")
         link(rel="stylesheet", href="/admin/assets/css/style.css")
         link(rel="stylesheet" href="/assets/css/pagination.css")
+        link(rel="stylesheet" href="/admin/assets/css/workspace.css")
 
         if tinyMceScript
             script(src=tinyMceScript referrerpolicy="origin" crossorigin="anonymous")
@@ -27,7 +28,7 @@ html
         //- End Sider
 
         //- Main
-        main.main 
+        main.main#admin-content
             block main
         //- End Main
         

@@ -1,30 +1,30 @@
 .sider-overlay
-nav.sider#admin-navigation(aria-label="Quản trị") 
-    ul.inner-menu
-        if (permissions.includes("dashboard-view"))
-            li 
-                a(href=`/${pathAdmin}/dashboard`) <i class="fa-solid fa-gauge-high"></i> Tổng quan
-        if (permissions.includes("category-view"))
-            li 
-                a(href=`/${pathAdmin}/category/list`) <i class="fa-solid fa-table-cells-large"></i> Quản lý danh mục
-        if (permissions.includes("tour-view"))
-            li 
-                a(href=`/${pathAdmin}/tour/list`) <i class="fa-solid fa-table-list"></i> Quản lý tour
-        if permissions.includes("order-view")
-            li 
-                a(href=`/${pathAdmin}/order/list`) <i class="fa-solid fa-list-check"></i> Quản lý đơn hàng
-        if permissions.includes("user-view")
-            li 
-                a(href=`/${pathAdmin}/user/list`) <i class="fa-solid fa-user"></i> Khách đặt tour
-        if permissions.includes("contact-view")
-            li 
-                a(href=`/${pathAdmin}/contact/list`) <i class="fa-solid fa-user-group"></i> Đăng ký nhận tin
-    hr
+nav.sider#admin-navigation(aria-label="Quản trị")
+    - const base = "/" + pathAdmin
+    - const navigation = [{ path: "/dashboard", icon: "fa-gauge-high", label: "Tổng quan", permission: "dashboard-view" }, { path: "/tour/list", icon: "fa-map", label: "Quản lý tour", permission: "tour-view" }, { path: "/category/list", icon: "fa-layer-group", label: "Danh mục", permission: "category-view" }, { path: "/order/list", icon: "fa-receipt", label: "Đơn hàng", permission: "order-view" }, { path: "/user/list", icon: "fa-users", label: "Khách đặt tour", permission: "user-view" }, { path: "/contact/list", icon: "fa-envelope-open-text", label: "Đăng ký nhận tin", permission: "contact-view" }]
+    - const visible = navigation.filter(item => permissions.includes(item.permission))
+    if visible.length
+        p.sider-heading Vận hành
+        ul.inner-menu
+            each item in visible
+                li
+                    a(href=base + item.path)
+                        i(class="fa-solid " + item.icon aria-hidden="true")
+                        span= item.label
+    p.sider-heading Hệ thống
     ul.inner-menu
         if ["website-manage", "account-manage", "role-manage"].some(permission => permissions.includes(permission))
-            li 
-                a(href=`/${pathAdmin}/setting/list`) <i class="fa-solid fa-gear"></i> Cài đặt chung
-        li 
-            a(href=`/${pathAdmin}/profile/edit`) <i class="fa-regular fa-user"></i> Thông tin cá nhân
-        li 
-            a(href="javascript:;" class="inner-logout") <i class="fa-solid fa-power-off"></i> Đăng xuất
+            li
+                a(href=base + "/setting/list")
+                    i.fa-solid.fa-gear(aria-hidden="true")
+                    span Cài đặt chung
+        li
+            a(href=base + "/profile/edit")
+                i.fa-regular.fa-user(aria-hidden="true")
+                span Thông tin cá nhân
+        li
+            form(method="post" action=base + "/account/logout")
+                input(type="hidden" name="logout" value="1")
+                button.inner-logout(type="submit")
+                    i.fa-solid.fa-arrow-right-from-bracket(aria-hidden="true")
+                    span Đăng xuất
