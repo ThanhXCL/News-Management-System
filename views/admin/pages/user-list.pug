@@ -1,0 +1,30 @@
+extends ../layouts/default.pug
+include ../mixins/list-pagination.pug
+
+block main
+    h1.box-title Khách đặt tour
+    .section-5
+        .inner-wrap
+            .inner-search
+                i.fa-solid.fa-magnifying-glass(aria-hidden="true")
+                input(type="search" placeholder="Tên hoặc số điện thoại" aria-label="Tìm khách đặt tour" search)
+    if customers.length
+        .section-6
+            .table-2.table-compact(tabindex="0" role="region" aria-label="Danh sách khách đặt tour")
+                table
+                    thead
+                        tr
+                            th Họ tên
+                            th Số điện thoại
+                            th Số đơn
+                            th Lần đặt gần nhất
+                    tbody
+                        each customer in customers
+                            tr
+                                td= customer.fullName
+                                td= customer._id
+                                td= customer.count
+                                td= customer.lastOrder
+    else
+        p.admin-empty Chưa có khách đặt tour phù hợp.
+    +listPagination(pagination, customers.length)

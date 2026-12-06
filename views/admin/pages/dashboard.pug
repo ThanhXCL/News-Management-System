@@ -1,0 +1,47 @@
+extends ../layouts/default.pug
+
+include ../mixins/order-table.pug
+
+block main
+    if  (permissions.includes("dashboard-view"))
+        h1.box-title Tổng quan
+
+        //- Section 1
+        .section-1
+            .inner-item 
+                .inner-icon 
+                    img(src="/admin/assets/images/section-1-icon-1.svg", alt="")
+                .inner-content 
+                    .inner-title Tài khoản quản trị 
+                    .inner-number #{overview.totalAdmin.toLocaleString("vi-VN")}
+            .inner-item 
+                .inner-icon 
+                    img(src="/admin/assets/images/section-1-icon-2.svg", alt="")
+                .inner-content 
+                    .inner-title Đơn hàng
+                    .inner-number #{overview.totalOrder.toLocaleString("vi-VN")}
+            .inner-item 
+                .inner-icon 
+                    img(src="/admin/assets/images/section-1-icon-3.svg", alt="")
+                .inner-content 
+                    .inner-title Doanh thu
+                    .inner-number #{overview.totalRevenue.toLocaleString("vi-VN")}đ
+        //- End Section 1
+
+        //- Section 2
+        .section-2 
+            .inner-head 
+                .inner-title Biểu đồ doanh thu
+                .inner-filter 
+                    input(type="month" input-change-month aria-label="Tháng xem báo cáo")
+            .inner-chart 
+                canvas(id="revenue-chart")
+        //- End Section 2
+
+        if permissions.includes("order-view")
+            .section-3
+                .inner-title Đơn hàng mới
+                .table-1.mobile-records
+                    +orderTable(recentOrders, false)
+                if recentOrders.length
+                    a(href=`/${pathAdmin}/order/list`) Xem tất cả đơn hàng

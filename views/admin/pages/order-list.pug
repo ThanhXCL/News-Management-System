@@ -1,0 +1,53 @@
+extends ../layouts/default.pug 
+
+include ../mixins/order-table.pug
+
+block main 
+    h1.box-title Quản lý đơn hàng
+
+    //- Section 4
+    .section-4 
+        .inner-wrap
+            .inner-item 
+                <i class="fa-solid fa-filter"></i> Bộ lọc
+            .inner-item    
+                select(filter-status) 
+                    option(value="") Trạng thái
+                    option(value="initial") Khởi tạo
+                    option(value="done") Hoàn thành
+                    option(value="cancel") Đã huỷ
+            .inner-item 
+                input(type="date" filter-start-date)
+                span -
+                input(type="date" filter-end-date) 
+            .inner-item
+                select(data-filter="paymentMethod" aria-label="Phương thức thanh toán")
+                    option(value="") Phương thức thanh toán
+                    each method in paymentMethodList
+                        option(value=method.value)= method.label
+            .inner-item
+                select(data-filter="paymentStatus" aria-label="Trạng thái thanh toán")
+                    option(value="") Trạng thái thanh toán
+                    each status in paymentStatusList
+                        option(value=status.value)= status.label
+            .inner-item.inner-reset(filter-reset)
+                <i class="fa-solid fa-rotate-left"></i> Xóa bộ lọc
+    //- End Section 4
+
+    //- Section 5
+    .section-5 
+        .inner-wrap 
+            .inner-search
+                <i class="fa-solid fa-magnifying-glass"></i> 
+                input(type="text" placeholder="Mã đơn, tên hoặc số điện thoại" search)
+    //- End Section 5
+
+    .section-6
+        .table-2.mobile-records
+            +orderTable(orderList, true)
+    if pagination.totalRecord
+        .section-7
+            span.inner-label Hiển thị #{pagination.skip + 1} – #{pagination.skip + orderList.length} của #{pagination.totalRecord}
+            select.inner-pagination(box-pagination aria-label="Trang đơn hàng")
+                each page in Array.from({length: pagination.totalPage}, (_, index) => index + 1)
+                    option(value=page selected=(page === pagination.page)) Trang #{page}

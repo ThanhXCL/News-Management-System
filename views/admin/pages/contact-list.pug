@@ -1,0 +1,33 @@
+extends ../layouts/default.pug
+include ../mixins/list-pagination.pug
+
+block main
+    h1.box-title Đăng ký nhận tin
+    .section-4
+        .inner-wrap
+            .inner-item
+                input(type="date" filter-start-date aria-label="Ngày đăng ký từ")
+                span –
+                input(type="date" filter-end-date aria-label="Ngày đăng ký đến")
+            button.inner-item.inner-reset(type="button" filter-reset) Xóa bộ lọc
+    .section-5
+        .inner-wrap
+            .inner-search
+                i.fa-solid.fa-magnifying-glass(aria-hidden="true")
+                input(type="search" placeholder="Tìm email" aria-label="Tìm email đăng ký" search)
+    if contactList.length
+        .section-6
+            .table-2.table-compact(tabindex="0" role="region" aria-label="Danh sách đăng ký nhận tin")
+                table
+                    thead
+                        tr
+                            th Email
+                            th Ngày đăng ký
+                    tbody
+                        each item in contactList
+                            tr
+                                td= item.email
+                                td= item.createdAtFormat
+    else
+        p.admin-empty Chưa có email đăng ký phù hợp.
+    +listPagination(pagination, contactList.length)

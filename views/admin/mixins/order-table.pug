@@ -1,0 +1,62 @@
+mixin orderTable(orders, showActions)
+    - const canEdit = permissions.includes("order-edit")
+    - const money = value => (Number(value) || 0).toLocaleString("vi-VN") + "đ"
+    if !orders.length
+        p Chưa có đơn hàng phù hợp.
+    else
+        table
+            thead
+                tr
+                    th Mã
+                    th Thông tin khách
+                    th Danh sách tour
+                    th Thanh toán
+                    th Trạng thái
+                    th.inner-center Ngày đặt
+                    if showActions && canEdit
+                        th Hành động
+            tbody
+                each order in orders
+                    tr
+                        td.mobile-record-title
+                            if !showActions && canEdit
+                                a.inner-code(href=`/${pathAdmin}/order/edit/${order.id}`)= order.code
+                            else
+                                .inner-code= order.code
+                        td(data-label="Khách")
+                            div= order.fullName
+                            div= order.phone
+                            if order.note
+                                div= order.note
+                        td(data-label="Tour")
+                            .inner-list
+                                each item in order.items || []
+                                    .inner-item
+                                        if item.avatar
+                                            .inner-image
+                                                img(src=item.avatar alt="")
+                                        .inner-info
+                                            .inner-name= item.name
+                                            .inner-quantity
+                                                if item.quantityAdult
+                                                    div Người lớn: #{item.quantityAdult} × #{money(item.priceNewAdult)}
+                                                if item.quantityChildren
+                                                    div Trẻ em: #{item.quantityChildren} × #{money(item.priceNewChildren)}
+                                                if item.quantityBaby
+                                                    div Em bé: #{item.quantityBaby} × #{money(item.priceNewBaby)}
+                        td(data-label="Thanh toán")
+                            div Tổng tiền: #{money(order.total)}
+                            if order.discount
+                                div Giảm: #{money(order.discount)}
+                            div= order.paymentMethodName
+                            div= order.paymentStatusName
+                        td(data-label="Trạng thái")
+                            div(class=`badge badge-${order.statusInfo.color}`)= order.statusInfo.label
+                        td.inner-center(data-label="Ngày đặt")
+                            div= order.createdAtTime
+                            div= order.createdAtDate
+                        if showActions && canEdit
+                            td(data-label="Hành động")
+                                .inner-buttons
+                                    a.inner-edit(href=`/${pathAdmin}/order/edit/${order.id}` aria-label="Sửa đơn hàng")
+                                        i.fa-regular.fa-pen-to-square
