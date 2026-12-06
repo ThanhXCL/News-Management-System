@@ -6,18 +6,30 @@ block main
         div
             h1.box-title Tổng quan
             p.dashboard-description Theo dõi đơn hàng và doanh thu của VietTravel.
+            if overview.demoOrders
+                p.dashboard-demo-note Đang có #{overview.demoOrders} đơn mẫu trong số liệu.
         if permissions.includes("tour-create")
             a.admin-primary-action(href="/" + pathAdmin + "/tour/create")
                 i.fa-solid.fa-plus(aria-hidden="true")
                 | Tạo tour
+    -
+        const metrics = [
+            { label: "Doanh số đặt tour", value: overview.totalSales, icon: "fa-chart-column", tone: "blue", currency: true, detail: "Tổng giá trị đơn chưa hủy" },
+            { label: "Doanh thu đã thu", value: overview.totalRevenue, icon: "fa-chart-line", tone: "green", currency: true },
+            { label: "Đơn hàng", value: overview.totalOrder, icon: "fa-receipt", tone: "blue" },
+            { label: "Chờ xử lý", value: overview.pendingOrder, icon: "fa-clock", tone: "amber" },
+            { label: "Tài khoản quản trị", value: overview.totalAdmin, icon: "fa-user-shield", tone: "violet" },
+        ]
     .dashboard-metrics
-        each metric in [{label:"Đơn hàng",value:overview.totalOrder,icon:"fa-receipt",tone:"blue"}, {label:"Chờ xử lý",value:overview.pendingOrder,icon:"fa-clock",tone:"amber"}, {label:"Doanh thu đã thu",value:overview.totalRevenue,icon:"fa-chart-line",tone:"green",currency:true}, {label:"Tài khoản quản trị",value:overview.totalAdmin,icon:"fa-user-shield",tone:"violet"}]
-            .dashboard-metric
+        each metric in metrics
+            .dashboard-metric(class=metric.currency ? "dashboard-metric-currency" : "")
                 span(class="dashboard-metric-icon tone-" + metric.tone aria-hidden="true")
                     i(class="fa-solid " + metric.icon)
                 div
                     .dashboard-metric-label= metric.label
                     .dashboard-metric-value= metric.value.toLocaleString("vi-VN") + (metric.currency ? " đ" : "")
+                    if metric.detail
+                        .dashboard-metric-detail= metric.detail
 
     section.section-2.dashboard-panel(aria-labelledby="revenue-heading")
         .inner-head
