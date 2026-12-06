@@ -253,14 +253,17 @@ if (newsletter) {
     newsletter.addEventListener("submit", async event => {
         event.preventDefault();
         const button = newsletter.querySelector("button");
-        const status = document.querySelector("[data-newsletter-status]");
+        const status = newsletter.querySelector("[data-newsletter-status]");
         button.disabled = true;
+        status.dataset.state = "pending";
         status.textContent = "Đang đăng ký…";
         try {
             await postJson("/contact/create", { email: newsletter.elements.email.value.trim() });
+            status.dataset.state = "success";
             status.textContent = "Bạn đã đăng ký nhận tin.";
             newsletter.reset();
         } catch (error) {
+            status.dataset.state = "error";
             status.textContent = error.message;
         } finally {
             button.disabled = false;

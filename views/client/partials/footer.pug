@@ -1,26 +1,55 @@
 footer.footer#lien-he
+  - const { phone, email, address, logo, websiteName = "VietTravel" } = settingWebsiteInfo
   .container
-    .inner-top
-      label.inner-title(for="email-input") Đăng ký nhận tin về các tour mới
-      form#email-form.inner-form
-        input#email-input(placeholder="Email của bạn" name="email" type="email" autocomplete="email" required maxlength="254")
-        button(type="submit") Đăng ký
-      p.newsletter-status(data-newsletter-status aria-live="polite")
-    .inner-middle
-      nav.inner-links(aria-label="Liên kết cuối trang")
+    section.footer-newsletter(aria-labelledby="footer-newsletter-title")
+      .footer-newsletter-copy
+        h2#footer-newsletter-title Nhận tin tour mới
+        p Nhận thông báo về lịch khởi hành và ưu đãi qua email.
+      form#email-form.footer-newsletter-form(aria-labelledby="footer-newsletter-title")
+        label.footer-visually-hidden(for="email-input") Địa chỉ email
+        .footer-newsletter-field
+          input#email-input(name="email" type="email" autocomplete="email" placeholder="Email của bạn" required maxlength="254" aria-describedby="footer-newsletter-status")
+          button(type="submit") Đăng ký
+        p#footer-newsletter-status.newsletter-status(data-newsletter-status role="status" aria-atomic="true")
+
+    .footer-grid
+      .footer-brand
+        a.footer-brand-link(href="/")
+          img(src=logo || "/assets/images/logo-viettravel.png" alt=(websiteName || "VietTravel") + " – Trang chủ" loading="lazy")
+        p Tìm tour, xem lịch trình và đặt chỗ trực tuyến cùng #{websiteName || "VietTravel"}.
+
+      nav.footer-links(aria-labelledby="footer-links-title")
+        h2#footer-links-title Khám phá
         ul
-          li
-            a(href="/") Trang chủ
           li
             a(href="/search") Tất cả tour
           li
-            a(href="/#cam-nang") Cẩm nang
-      .footer-contact
-        if settingWebsiteInfo.phone
-          a(href="tel:" + settingWebsiteInfo.phone)= settingWebsiteInfo.phone
-        if settingWebsiteInfo.email
-          a(href="mailto:" + settingWebsiteInfo.email)= settingWebsiteInfo.email
-        if settingWebsiteInfo.address
-          span= settingWebsiteInfo.address
-    .inner-bottom
-      .inner-copyright= settingWebsiteInfo.websiteName || "VietTravel"
+            a(href="/#cam-nang") Cẩm nang đặt tour
+          li
+            a(href="/cart") Giỏ hàng
+
+      section.footer-support(aria-labelledby="footer-support-title")
+        h2#footer-support-title Liên hệ
+        if phone || email || address
+          address
+            ul
+              if phone
+                li
+                  i.fa-solid.fa-phone(aria-hidden="true")
+                  a(href="tel:" + phone)= phone
+              if email
+                li
+                  i.fa-solid.fa-envelope(aria-hidden="true")
+                  a(href="mailto:" + email)= email
+              if address
+                li
+                  i.fa-solid.fa-location-dot(aria-hidden="true")
+                  span= address
+        else
+          p Thông tin liên hệ đang được cập nhật.
+
+    .footer-bottom
+      small © #{new Date().getFullYear()} #{websiteName || "VietTravel"}
+      a.footer-top-link(href="#top")
+        i.fa-solid.fa-arrow-up(aria-hidden="true")
+        |  Về đầu trang
