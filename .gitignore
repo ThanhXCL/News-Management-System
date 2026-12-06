@@ -1,5 +1,33 @@
-node_modules/
+# Cấu hình và thông tin đăng nhập cục bộ
 .env
-public/uploads/
-.DS_Store
+.env.*
+!/.env.example
+.envrc
 .admin-local
+.admin-local.*
+.npmrc
+.netrc
+.secrets/
+credentials.json
+secrets.json
+service-account*.json
+*.pem
+*.key
+*.p12
+*.pfx
+
+# Tệp được tạo khi chạy dự án
+node_modules/
+public/uploads/
+*.log
+.DS_Store
+
+# Bản sao lưu và dữ liệu cục bộ
+/dump/
+/backups/
+*.bson
+*.archive
+*.sqlite
+*.sqlite3
+*.sqlite-wal
+*.sqlite-shm
