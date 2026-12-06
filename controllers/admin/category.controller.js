@@ -15,8 +15,7 @@ module.exports.list = async (req, res) => {
   if (typeof query.keyword === "string" && query.keyword.trim()) {
     find.slug = new RegExp(escapeRegex(slugify(query.keyword.trim().slice(0, 100))), "i");
   }
-  const pageSize = 4;
-  const pagination = await paginate(Category, find, query, { defaultSize: pageSize, sizes: [pageSize] });
+  const pagination = await paginate(Category, find, query, { defaultSize: 4 });
   if (pagination.canonicalLink) return res.redirect(pagination.canonicalLink);
 
   const categoryList = await Category

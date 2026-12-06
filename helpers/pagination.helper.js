@@ -3,9 +3,10 @@ const catalogPageSizes = [6, 12, 24, 48];
 
 function pageOptions(query, { defaultSize = 10, sizes = adminPageSizes } = {}) {
   const requestedSize = typeof query.perPage === "string" ? Number(query.perPage) : 0;
-  const limit = sizes.includes(requestedSize) ? requestedSize : defaultSize;
+  const allowedSizes = sizes.includes(defaultSize) ? sizes : [...sizes, defaultSize].sort((a, b) => a - b);
+  const limit = allowedSizes.includes(requestedSize) ? requestedSize : defaultSize;
   const requestedPage = typeof query.page === "string" && /^\d+$/.test(query.page) ? Number(query.page) : 1;
-  return { query, limit, sizes, requested: Math.max(1, Math.min(Number.MAX_SAFE_INTEGER, requestedPage)) };
+  return { query, limit, sizes: allowedSizes, requested: Math.max(1, Math.min(Number.MAX_SAFE_INTEGER, requestedPage)) };
 }
 
 function paginationFor(totalRecord, { query, limit, sizes, requested }) {
