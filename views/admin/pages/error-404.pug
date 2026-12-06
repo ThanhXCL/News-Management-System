@@ -1,10 +1,7 @@
-extends ../layouts/default.pug 
+extends ../layouts/default.pug
 
-block main 
-
-    //- Section 10
-    .section-10 
-        img(src="/admin/assets/images/error-404.svg" class="inner-image")
-        h1.inner-title Trang này không tồn tại...
-        a(href=`/${pathAdmin}/dashboard` class="inner-back") Trở về trang tổng quan
-    //- End Section 10
+block main
+    .section-10
+        img.inner-image(src="/admin/assets/images/error-404.svg" alt="")
+        h1.inner-title Không tìm thấy trang
+        a.inner-back(href="/" + pathAdmin) Về khu vực quản trị

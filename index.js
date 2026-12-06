@@ -28,6 +28,10 @@ app.use(express.json({ limit: "256kb" }));
 app.use(cookieParser());
 app.use("/" + pathAdmin, adminRoutes);
 app.use("/", clientRoutes);
+app.use((req, res) => {
+  if (req.method !== "GET" && req.method !== "HEAD") return res.sendStatus(404);
+  return res.status(404).render("client/pages/error-404", { pageTitle: "Không tìm thấy trang" });
+});
 app.use((error, req, res, next) => {
   if (res.headersSent) return next(error);
   const status = error.status === 413 ? 413 : error.status === 400 || error.name === "MulterError" ? 400 : 500;

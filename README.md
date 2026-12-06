@@ -4,7 +4,7 @@
 
 ## Chạy trên máy
 
-Cần Node.js 20 trở lên và MongoDB. Nếu cài lại các gói, dùng `npm install --legacy-peer-deps`. Dự án bàn giao trên máy đã có `.env` với cơ sở dữ liệu riêng `quan_ly_tour_du_lich` và khóa phiên ngẫu nhiên. Khi dựng ở máy khác, sao chép `.env.example` thành `.env` và đặt `JWT_SECRECT` bằng chuỗi ngẫu nhiên từ 32 ký tự trở lên.
+Cần Node.js 22.12 trở lên và MongoDB. Nếu cài lại các gói, dùng `yarn install --frozen-lockfile`. Dự án bàn giao trên máy đã có `.env` với cơ sở dữ liệu riêng `quan_ly_tour_du_lich` và khóa phiên ngẫu nhiên. Khi dựng ở máy khác, sao chép `.env.example` thành `.env` và đặt `JWT_SECRECT` bằng chuỗi ngẫu nhiên từ 32 ký tự trở lên.
 
 ```sh
 npm run setup
@@ -22,14 +22,18 @@ Thêm một kết nối với `mongodb://127.0.0.1:27017/quan_ly_tour_du_lich`, 
 
 - Danh sách tour lọc theo danh mục, khoảng giá bán người lớn, người tạo, trạng thái, ngày tạo và ngày khởi hành. Danh sách đơn hàng lọc thêm theo phương thức và trạng thái thanh toán, tìm theo mã đơn, tên hoặc số điện thoại.
 - Tạo nhóm quyền trong **Cài đặt chung → Nhóm quyền**. Gán nhóm trong **Tài khoản quản trị**. Quyền được kiểm tra ở máy chủ cho từng thao tác. Sửa và tạo tài khoản yêu cầu cả quyền quản lý tài khoản lẫn quyền quản lý nhóm.
-- Dashboard hiển thị tối đa năm đơn mới nhất cho tài khoản có quyền xem đơn hàng. Khoảng ngày trong bộ lọc quản trị được tính theo giờ Việt Nam.
-- Checkout kiểm tra số chỗ và tính lại giá trên máy chủ. MongoDB replica set dùng giao dịch nhiều tài liệu. Khi chạy MongoDB standalone, ứng dụng hoàn lại số chỗ đã trừ nếu quá trình tạo đơn gặp lỗi và kết nối MongoDB vẫn hoạt động.
+- Dashboard hiển thị tối đa năm đơn mới nhất cho tài khoản có quyền xem đơn hàng. Biểu đồ chỉ tính đơn đã thanh toán theo ngày thu tiền và giờ Việt Nam.
+- Checkout kiểm tra số chỗ và tính lại giá trên máy chủ. MongoDB replica set dùng giao dịch nhiều tài liệu. Khi chạy MongoDB standalone, ứng dụng hoàn lại số chỗ đã trừ nếu quá trình tạo đơn gặp lỗi và kết nối MongoDB vẫn hoạt động. Đơn tiền mặt hoặc chuyển khoản chưa thanh toán được hoàn chỗ khi hủy. Giao dịch trực tuyến và đơn đã thu tiền cần đối soát trước khi hủy.
 
 ## Phương thức thanh toán trong giỏ hàng
 
-Tiền mặt có sẵn. ZaloPay và VNPay xuất hiện khi có đủ thông tin cổng thanh toán. Để hiển thị lựa chọn chuyển khoản với thông tin nhận tiền, cấu hình `BANK_NAME`, `BANK_ACCOUNT_NAME` và `BANK_ACCOUNT_NUMBER` trong `.env`.
+Tiền mặt có sẵn. ZaloPay và VNPay xuất hiện khi có đủ thông tin cổng thanh toán và địa chỉ website HTTPS. Để hiển thị lựa chọn chuyển khoản với thông tin nhận tiền, cấu hình `BANK_NAME`, `BANK_ACCOUNT_NAME` và `BANK_ACCOUNT_NUMBER` trong `.env`.
 
 Nếu dùng trình soạn thảo TinyMCE Cloud, đặt khóa của bạn trong `TINYMCE_API_KEY`. Có thể nhập nội dung bằng ô văn bản khi biến này để trống.
+
+## Email đặt lại mật khẩu
+
+Thiết lập `GMAIL_USER` và `GMAIL_PASS` trong môi trường chạy nếu muốn gửi mã xác thực qua Gmail. Mã có hạn 5 phút và chỉ dùng được một lần.
 
 ## Cấu hình MoMo
 
