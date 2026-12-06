@@ -1,0 +1,97 @@
+extends ../layouts/default.pug
+
+block main 
+  // Section 11
+  .section-11(page-cart)
+    .container
+      .inner-wrap
+        .inner-head
+          .inner-title Giỏ Hàng
+          a.inner-back(href="/")
+            | Quay lại mua hàng
+            i.fa-solid.fa-angle-right
+        .inner-tour-list(cart-list aria-busy="true")
+          p.inner-no-data Đang tải giỏ hàng…
+        .inner-list-price
+          .inner-item
+            .inner-label Tạm tính:
+            .inner-price 
+              span(cart-sub-total) 0
+              span đ
+          .inner-item
+            .inner-label Giảm:
+            .inner-price -0đ
+          .inner-item
+            .inner-label Thanh toán:
+            .inner-price-hl 
+              span(cart-total) 0
+              span đ
+  // End Section 11
+  // Section 12
+  .section-12(data-checkout hidden)
+    .container
+      .inner-wrap
+        form#order-form
+          .inner-info
+            .inner-title-main Thông Tin Khách Hàng
+            .inner-list-group
+              .inner-group
+                label(for="fullname-input") Họ và tên
+                input#fullname-input(
+                  required minlength="2" maxlength="100" autocomplete="name"
+                  placeholder="Họ và tên" 
+                  name="fullName" 
+                  type="text"
+                  )
+              .inner-group
+                label(for="phone-input") Số điện thoại
+                input#phone-input(
+                  required autocomplete="tel" inputmode="tel"
+                  placeholder="Số điện thoại" 
+                  name="phone"
+                  type="tel"
+                  )
+              .inner-group.inner-two-col
+                label(for="booking-note") Ghi chú (không bắt buộc)
+                textarea#booking-note(
+                  maxlength="1000"
+                  placeholder="Ghi chú" 
+                  name="note"
+                  )
+          .inner-method
+            .inner-title-main Chọn phương thức thanh toán
+            .inner-list
+              .inner-item
+                input#methodMoney(
+                  checked="" 
+                  value="money" 
+                  name="method" 
+                  type="radio"
+                  )
+                label(for="methodMoney") Thanh toán tiền mặt khi đi tour
+              .inner-item
+                input#methodMomo(value="momo" name="method" type="radio" disabled=!momoAvailable)
+                label(for="methodMomo") Ví MoMo#{momoAvailable ? "" : " (chưa khả dụng)"}
+              if zaloAvailable
+                .inner-item
+                  input#methodZaloPay(value="zalopay" name="method" type="radio")
+                  label(for="methodZaloPay") ZaloPay
+              if vnpAvailable
+                .inner-item
+                  input#methodVNPay(value="vnpay" name="method" type="radio")
+                  label(for="methodVNPay") VNPay
+              if bank
+                .inner-item
+                  input#methodBank(value="bank" name="method" type="radio")
+                  label(for="methodBank") Chuyển khoản ngân hàng
+            if bank
+              .inner-info-bank
+                .inner-title Thông tin chuyển khoản
+                .inner-desc
+                  div Ngân hàng: #{bank.name}
+                  div Chủ tài khoản: #{bank.accountName}
+                  div Số tài khoản: #{bank.accountNumber}
+          p.form-feedback(data-order-status aria-live="polite")
+          .inner-button
+            button(type="submit" disabled) Đặt tour
+  // End Section 12
