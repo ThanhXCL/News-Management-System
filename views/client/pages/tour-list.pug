@@ -13,7 +13,7 @@ block main
           .inner-info
             h2.inner-title #{categoryDetail.name}
             .inner-desc
-              | !{categoryDetail.description}
+              | !{safeRichText(categoryDetail.description)}
           include ../partials/catalog-controls.pug
           .inner-product-list
             if (tourList.length > 0)

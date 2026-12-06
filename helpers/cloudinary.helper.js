@@ -1,5 +1,5 @@
 const cloudinary = require("cloudinary").v2;
-const { CloudinaryStorage } = require("multer-storage-cloudinary");
+const { pipeline } = require("node:stream");
 const multer = require("multer");
 const { randomUUID } = require("node:crypto");
 const { mkdirSync } = require("node:fs");
@@ -47,8 +47,27 @@ const localStorage = {
   },
 };
 
+const cloudStorage = {
+  _handleFile(req, file, done) {
+    let finished = false;
+    function finish(error, stored) {
+      if (finished) return;
+      finished = true;
+      if (error) return done(error);
+      done(null, { path: stored.secure_url, filename: stored.public_id, size: stored.bytes });
+    }
+    const stream = cloudinary.uploader.upload_stream({ resource_type: "image", timeout: 15000 }, finish);
+    pipeline(file.stream, stream, error => {
+      if (error) finish(error);
+    });
+  },
+  _removeFile(req, file, done) {
+    cloudinary.uploader.destroy(file.filename, { resource_type: "image" }).then(() => done(), done);
+  },
+};
+
 module.exports.upload = multer({
-  storage: cloudEnabled ? new CloudinaryStorage({ cloudinary, params: { resource_type: "image" } }) : localStorage,
+  storage: cloudEnabled ? cloudStorage : localStorage,
   limits: { fileSize: 5 * 1024 * 1024, files: 11, fieldSize: 512 * 1024 },
   fileFilter(req, file, done) {
     if (Object.hasOwn(extensions, file.mimetype)) return done(null, true);

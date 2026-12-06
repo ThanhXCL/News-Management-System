@@ -22,7 +22,7 @@ block main
           if tourDetail.information
             .box-tour-info
               .inner-title Thông tin tour
-              .inner-content !{tourDetail.information}
+              .inner-content !{safeRichText(tourDetail.information)}
               .inner-read-more(hidden)
                 button.button-outline(type="button" aria-expanded="false") Xem tất cả
           if tourDetail.schedules && tourDetail.schedules.length
@@ -32,7 +32,7 @@ block main
                 each item in tourDetail.schedules
                   .inner-item
                     .inner-title= item.title
-                    .inner-content !{item.description}
+                    .inner-content !{safeRichText(item.description)}
         .inner-right
           .box-tour-detail
             - const stockAdult = tourDetail.stockAdult || 0

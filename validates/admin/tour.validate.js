@@ -22,6 +22,8 @@ const schema = Joi.object({
   status: Joi.string().valid("active", "inactive").required().label("trạng thái"),
   avatar: Joi.string().allow(""),
   images: Joi.string().allow(""),
+  revision: Joi.date().iso().empty("").label("phiên bản tour"),
+  retainedImages: jsonArray(Joi.string().max(2000)).label("ảnh đang sử dụng"),
   priceAdult: optionalNumber(price).required().label("giá người lớn"),
   priceChildren: optionalNumber(price).label("giá trẻ em"),
   priceBaby: optionalNumber(price).label("giá em bé"),

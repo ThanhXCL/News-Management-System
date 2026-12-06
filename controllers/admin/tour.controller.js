@@ -213,6 +213,14 @@ module.exports.edit = async (req, res) => {
 module.exports.editPatch = async (req, res) => {
   try {
     const id = req.params.id;
+    const current = await Tour.findOne({ _id: id, deleted: false }).select("images updatedAt");
+    if (!current) return res.status(404).json({ code: "error", message: "Tour không tồn tại." });
+
+    const revision = req.body.revision || current.updatedAt;
+    if (revision?.valueOf() !== current.updatedAt?.valueOf()) {
+      return res.status(409).json({ code: "error", message: "Tour đã thay đổi, có thể do khách vừa đặt chỗ. Hãy tải lại trang." });
+    }
+    delete req.body.revision;
 
     if (req.body.position) {
       req.body.position = parseInt(req.body.position);
@@ -241,16 +249,21 @@ module.exports.editPatch = async (req, res) => {
       delete req.body.avatar;
     }
 
-    if (req.files && req.files.images && req.files.images.length > 0) {
-      req.body.images = req.files.images.map(item => item.path);
-    } else {
-      delete req.body.images;
+    const uploaded = (req.files?.images || []).map(item => item.path);
+    const retained = req.body.retainedImages === undefined
+      ? current.images || []
+      : [...new Set(JSON.parse(req.body.retainedImages))].filter(image => current.images?.includes(image));
+    delete req.body.retainedImages;
+    delete req.body.images;
+    if (retained.length + uploaded.length > 10) {
+      return res.status(400).json({ code: "error", message: "Mỗi tour được lưu tối đa 10 ảnh." });
     }
+    req.body.images = [...retained, ...uploaded];
 
-    await Tour.updateOne({
-      _id: id,
-      deleted: false
-    }, req.body);
+    const result = await Tour.updateOne({ _id: id, deleted: false, updatedAt: current.updatedAt }, req.body);
+    if (!result.matchedCount) {
+      return res.status(409).json({ code: "error", message: "Tour vừa thay đổi. Hãy tải lại trang trước khi lưu." });
+    }
 
     res.json({
       code: "success",

@@ -12,6 +12,7 @@ const app = express();
 app.set("views", path.join(__dirname, "views"));
 app.set("view engine", "pug");
 app.locals.pathAdmin = pathAdmin;
+app.locals.safeRichText = require("./helpers/rich-text.helper");
 app.locals.tinyMceScript = process.env.TINYMCE_API_KEY
   ? "https://cdn.tiny.cloud/1/" + encodeURIComponent(process.env.TINYMCE_API_KEY) + "/tinymce/8/tinymce.min.js"
   : "";

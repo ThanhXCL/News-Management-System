@@ -38,7 +38,7 @@ block main
                     input(type="file" id="avatar" filepond-image  name="avatar")
             .inner-group.inner-two-col 
                 label(for="description" class="inner-label") Mô tả
-                textarea(id="description" textarea-mce name="description") #{categoryDetail.description}
+                textarea(id="description" textarea-mce name="description") #{safeRichText(categoryDetail.description)}
             .inner-button.inner-two-col 
                 button Cập nhật
         .inner-back

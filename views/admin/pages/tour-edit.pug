@@ -7,6 +7,7 @@ block main
     //- Section 8
     .section-8 
         form(id="tour-edit-form")
+            input(type="hidden" name="revision" value=(tourDetail.updatedAt ? tourDetail.updatedAt.toISOString() : ""))
             .inner-group(style="display: none;")
                 label(for="id" class="inner-label") Id
                 input(type="text" id="id" name="id" value=tourDetail.id)
@@ -110,13 +111,13 @@ block main
                 input(type="date" id="departureDate" name="departureDate" value=tourDetail.departureDateFormat)
             .inner-group.inner-two-col 
                 label(for="information" class="inner-label") Thông tin tour
-                textarea(id="information" textarea-mce name="information") #{tourDetail.information}
+                textarea(id="information" textarea-mce name="information") #{safeRichText(tourDetail.information)}
             .inner-group.inner-two-col
                 label(class="inner-label") Lịch trình tour
                 .inner-schedule
                     .inner-schedule-list 
                         if(tourDetail.schedules.length > 0)
-                            each item in tourDetail.schedules
+                            each item, index in tourDetail.schedules
                                 .inner-schedule-item
                                     .inner-schedule-head 
                                         span(class="inner-schedule-button inner-move") 
@@ -127,7 +128,7 @@ block main
                                         span(class="inner-schedule-button inner-more") 
                                             <i class="fa-solid fa-chevron-down"></i>
                                     .inner-schedule-body 
-                                        textarea(textarea-mce) #{item.description}
+                                        textarea(id="schedule-" + index textarea-mce) #{safeRichText(item.description)}
                         else
                             .inner-schedule-item
                                 .inner-schedule-head 
@@ -139,7 +140,7 @@ block main
                                     span(class="inner-schedule-button inner-more") 
                                         <i class="fa-solid fa-chevron-down"></i>
                                 .inner-schedule-body 
-                                    textarea(textarea-mce)
+                                    textarea#schedule-initial(textarea-mce)
                     .inner-schedule-create + Thêm lịch trình
             .inner-button.inner-two-col 
                 button Cập nhật

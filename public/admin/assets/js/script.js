@@ -59,7 +59,7 @@ if (scheduleSection8) {
   })
 
   // Sắp xếp
-  new Sortable(listItem, {
+  if (typeof Sortable === "function") new Sortable(listItem, {
     handle: '.inner-move', // handle's class
     animation: 150,
     onStart: (event) => {
@@ -76,67 +76,50 @@ if (scheduleSection8) {
 }
 // End Schedule Section 8
 
-// Filepond Image
-const listFilepondImage = document.querySelectorAll("[filepond-image]");
+function controlledImages(input, sources, maxFiles) {
+  input.accept = "image/jpeg,image/png,image/webp,image/gif,image/x-icon,image/vnd.microsoft.icon";
+  if (!window.FilePond) {
+    return { supportsExisting: false, getFiles: () => Array.from(input.files || [], file => ({ file, source: file })) };
+  }
+  const pond = FilePond.create(input, {
+    labelIdle: maxFiles > 1 ? "Chọn hoặc kéo ảnh vào đây" : "Chọn ảnh",
+    acceptedFileTypes: input.accept.split(","),
+    allowMultiple: maxFiles > 1, maxFiles,
+    files: sources.map(source => ({ source })),
+  });
+  return { supportsExisting: true, getFiles: () => pond.getFiles() };
+}
+
+if (window.FilePond) {
+  const plugins = [window.FilePondPluginImagePreview, window.FilePondPluginFileValidateType].filter(Boolean);
+  if (plugins.length) FilePond.registerPlugin(...plugins);
+}
 const filePond = {};
-if (listFilepondImage.length > 0) {
-  FilePond.registerPlugin(FilePondPluginImagePreview);
-  FilePond.registerPlugin(FilePondPluginFileValidateType);
-
-  listFilepondImage.forEach((filepondImage) => {
-    let files = null;
-    const elementImageDefault = filepondImage.closest("[image-default]");
-    if (elementImageDefault) {
-      const imageDefault = elementImageDefault.getAttribute("image-default");
-      if (imageDefault) {
-        files = [
-          {
-            source: imageDefault
-          }
-        ]
-      }
-    }
-
-    filePond[filepondImage.name] = FilePond.create(filepondImage, {
-      labelIdle: "+",
-      acceptedFileTypes: ['image/*'],
-      files: files
-    });
-  })
-}
-// End Filepond Image
-
-// Filepond Image Multi
-const listFilepondImageMulti = document.querySelectorAll("[filepond-image-multi]");
 const filePondMulti = {};
-if (listFilepondImageMulti.length > 0) {
-  FilePond.registerPlugin(FilePondPluginImagePreview);
-  FilePond.registerPlugin(FilePondPluginFileValidateType);
-
-  listFilepondImageMulti.forEach((filepondImage) => {
-    let files = null;
-    const elementListImageDefault = filepondImage.closest("[list-image-default]");
-    if (elementListImageDefault) {
-      let listImageDefault = elementListImageDefault.getAttribute("list-image-default");
-      if (listImageDefault) {
-        listImageDefault = JSON.parse(listImageDefault);
-        files = [];
-        listImageDefault.forEach(image => {
-          files.push({
-            source: image
-          });
-        })
-      }
-    }
-
-    filePondMulti[filepondImage.name] = FilePond.create(filepondImage, {
-      labelIdle: "+",
-      acceptedFileTypes: ['image/*'],
-      files: files
-    });
-  })
+for (const input of document.querySelectorAll("[filepond-image]")) {
+  const source = input.closest("[image-default]")?.getAttribute("image-default");
+  filePond[input.name] = controlledImages(input, source ? [source] : [], 1);
 }
-// End Filepond Image Multi
+for (const input of document.querySelectorAll("[filepond-image-multi]")) {
+  const sources = JSON.parse(input.closest("[list-image-default]")?.getAttribute("list-image-default") || "[]");
+  filePondMulti[input.name] = controlledImages(input, sources, 10);
+}
+
+function uploadedImage(name) {
+  return filePond[name]?.getFiles().find(item => typeof item.source !== "string")?.file;
+}
+
+function appendTourImages(formData, edit) {
+  const picker = filePondMulti.images;
+  const snapshots = picker?.getFiles() || [];
+  if (edit && picker?.supportsExisting) {
+    const retained = snapshots.map(item => item.source).filter(source => typeof source === "string");
+    formData.append("retainedImages", JSON.stringify(retained));
+  }
+  for (const item of snapshots) {
+    if (typeof item.source !== "string" && item.file) formData.append("images", item.file);
+  }
+}
 
 // Revenue Chart 
 const drawRevenueChart = (currentDate) => {
@@ -220,7 +203,7 @@ if (revenueChart) {
 // Category Create Form
 const categoryCreateForm = document.querySelector("#category-create-form");
 if (categoryCreateForm) {
-  const validator = new JustValidate('#category-create-form');
+  const validator = createFormValidator('#category-create-form');
 
   validator
     .addField('#name', [
@@ -234,7 +217,7 @@ if (categoryCreateForm) {
       const parent = event.target.parent.value;
       const position = event.target.position.value;
       const status = event.target.status.value;
-      const avatar = filePond.avatar.getFile()?.file;
+      const avatar = uploadedImage("avatar");
       const description = adminEditorContent("description");
 
       // Tạo FormData 
@@ -243,7 +226,7 @@ if (categoryCreateForm) {
       formData.append("parent", parent);
       formData.append("position", position);
       formData.append("status", status);
-      formData.append("avatar", avatar);
+      if (avatar) formData.append("avatar", avatar);
       formData.append("description", description);
 
       fetch(`/${pathAdmin}/category/create`, {
@@ -268,7 +251,7 @@ if (categoryCreateForm) {
 // Category Edit Form
 const categoryEditForm = document.querySelector("#category-edit-form");
 if (categoryEditForm) {
-  const validator = new JustValidate('#category-edit-form');
+  const validator = createFormValidator('#category-edit-form');
 
   validator
     .addField('#name', [
@@ -283,14 +266,7 @@ if (categoryEditForm) {
       const parent = event.target.parent.value;
       const position = event.target.position.value;
       const status = event.target.status.value;
-      let avatar = filePond.avatar.getFile()?.file;
-      if (avatar) {
-        const elementImageDefault = event.target.avatar.closest("[image-default]");
-        const imageDefault = elementImageDefault.getAttribute("image-default");
-        if (imageDefault.includes(avatar.name)) {
-          avatar = null;
-        }
-      }
+      const avatar = uploadedImage("avatar");
       const description = adminEditorContent("description");
 
       // Tạo FormData 
@@ -299,7 +275,7 @@ if (categoryEditForm) {
       formData.append("parent", parent);
       formData.append("position", position);
       formData.append("status", status);
-      formData.append("avatar", avatar);
+      if (avatar) formData.append("avatar", avatar);
       formData.append("description", description);
 
       fetch(`/${pathAdmin}/category/edit/${id}`, {
@@ -323,7 +299,7 @@ if (categoryEditForm) {
 // Tour Create Form
 const tourCreateForm = document.querySelector("#tour-create-form");
 if (tourCreateForm) {
-  const validator = new JustValidate('#tour-create-form');
+  const validator = createFormValidator('#tour-create-form');
 
   validator
     .addField('#name', [
@@ -337,7 +313,7 @@ if (tourCreateForm) {
       const category = event.target.category.value;
       const position = event.target.position.value;
       const status = event.target.status.value;
-      const avatar = filePond.avatar.getFile()?.file;
+      const avatar = uploadedImage("avatar");
       const priceAdult = event.target.priceAdult.value;
       const priceChildren = event.target.priceChildren.value;
       const priceBaby = event.target.priceBaby.value;
@@ -366,12 +342,13 @@ if (tourCreateForm) {
       // Schedules 
       const listScheduleItem = tourCreateForm.querySelectorAll(".inner-schedule-item");
       listScheduleItem.forEach(item => {
-        input = item.querySelector(".inner-schedule-head input");
+        const input = item.querySelector(".inner-schedule-head input");
         const title = input.value;
 
         const textarea = item.querySelector(".inner-schedule-body textarea");
         const id = textarea.id;
         const description = adminEditorContent(id);
+        if (!title.trim() && !description.trim()) return;
         schedules.push(
           {
             title: title,
@@ -387,7 +364,7 @@ if (tourCreateForm) {
       formData.append("category", category);
       formData.append("position", position);
       formData.append("status", status);
-      formData.append("avatar", avatar);
+      if (avatar) formData.append("avatar", avatar);
       formData.append("priceAdult", priceAdult);
       formData.append("priceChildren", priceChildren);
       formData.append("priceBaby", priceBaby);
@@ -404,13 +381,7 @@ if (tourCreateForm) {
       formData.append("information", information);
       formData.append("schedules", JSON.stringify(schedules));
 
-      // images 
-      if (filePondMulti.images.getFiles().length > 0) {
-        filePondMulti.images.getFiles().forEach(item => {
-          formData.append("images", item.file);
-        })
-      }
-      // End images 
+      appendTourImages(formData, false);
 
       fetch(`/${pathAdmin}/tour/create`, {
         method: "POST",
@@ -434,7 +405,7 @@ if (tourCreateForm) {
 // Tour Edit Form
 const tourEditForm = document.querySelector("#tour-edit-form");
 if (tourEditForm) {
-  const validator = new JustValidate('#tour-edit-form');
+  const validator = createFormValidator('#tour-edit-form');
 
   validator
     .addField('#name', [
@@ -449,7 +420,7 @@ if (tourEditForm) {
       const category = event.target.category.value;
       const position = event.target.position.value;
       const status = event.target.status.value;
-      const avatar = filePond.avatar.getFile()?.file;
+      const avatar = uploadedImage("avatar");
       const priceAdult = event.target.priceAdult.value;
       const priceChildren = event.target.priceChildren.value;
       const priceBaby = event.target.priceBaby.value;
@@ -478,12 +449,13 @@ if (tourEditForm) {
       // Schedules 
       const listScheduleItem = tourEditForm.querySelectorAll(".inner-schedule-item");
       listScheduleItem.forEach(item => {
-        input = item.querySelector(".inner-schedule-head input");
+        const input = item.querySelector(".inner-schedule-head input");
         const title = input.value;
 
         const textarea = item.querySelector(".inner-schedule-body textarea");
         const id = textarea.id;
         const description = adminEditorContent(id);
+        if (!title.trim() && !description.trim()) return;
         schedules.push(
           {
             title: title,
@@ -499,7 +471,7 @@ if (tourEditForm) {
       formData.append("category", category);
       formData.append("position", position);
       formData.append("status", status);
-      formData.append("avatar", avatar);
+      if (avatar) formData.append("avatar", avatar);
       formData.append("priceAdult", priceAdult);
       formData.append("priceChildren", priceChildren);
       formData.append("priceBaby", priceBaby);
@@ -516,13 +488,8 @@ if (tourEditForm) {
       formData.append("information", information);
       formData.append("schedules", JSON.stringify(schedules));
 
-      // images 
-      if (filePondMulti.images.getFiles().length > 0) {
-        filePondMulti.images.getFiles().forEach(item => {
-          formData.append("images", item.file);
-        })
-      }
-      // End images 
+      formData.append("revision", tourEditForm.elements.revision.value);
+      appendTourImages(formData, true);
 
       fetch(`/${pathAdmin}/tour/edit/${id}`, {
         method: "PATCH",
@@ -545,7 +512,7 @@ if (tourEditForm) {
 // Order Edit Form
 const orderEditForm = document.querySelector("#order-edit-form");
 if (orderEditForm) {
-  const validator = new JustValidate('#order-edit-form');
+  const validator = createFormValidator('#order-edit-form');
 
   validator
     .addField('#fullName', [
@@ -617,7 +584,7 @@ if (orderEditForm) {
 // Setting Website Info Form
 const settingWebsiteInfoForm = document.querySelector("#setting-website-info-form");
 if (settingWebsiteInfoForm) {
-  const validator = new JustValidate('#setting-website-info-form');
+  const validator = createFormValidator('#setting-website-info-form');
 
   validator
     .addField('#websiteName', [
@@ -637,8 +604,8 @@ if (settingWebsiteInfoForm) {
       const phone = event.target.phone.value;
       const email = event.target.email.value;
       const address = event.target.address.value;
-      const logo = filePond.logo.getFile()?.file;
-      const favicon = filePond.favicon.getFile()?.file;
+      const logo = uploadedImage("logo");
+      const favicon = uploadedImage("favicon");
       const categoryIdSection4 = event.target.categoryIdSection4.value;
       const categoryIdSection6 = event.target.categoryIdSection6.value;
 
@@ -648,8 +615,8 @@ if (settingWebsiteInfoForm) {
       formData.append("phone", phone);
       formData.append("email", email);
       formData.append("address", address);
-      formData.append("logo", logo);
-      formData.append("favicon", favicon);
+      if (logo) formData.append("logo", logo);
+      if (favicon) formData.append("favicon", favicon);
       formData.append("categoryIdSection4", categoryIdSection4);
       formData.append("categoryIdSection6", categoryIdSection6);
 
@@ -674,7 +641,7 @@ if (settingWebsiteInfoForm) {
 // Setting Account Admin Create Form
 const settingAccountAdminCreateForm = document.querySelector("#setting-account-admin-create-form");
 if (settingAccountAdminCreateForm) {
-  const validator = new JustValidate('#setting-account-admin-create-form');
+  const validator = createFormValidator('#setting-account-admin-create-form');
 
   validator
     .addField('#fullName', [
@@ -754,7 +721,7 @@ if (settingAccountAdminCreateForm) {
       const positionCompany = event.target.positionCompany.value;
       const status = event.target.status.value;
       const password = event.target.password.value; //Đầy đủ ra là: event.target.elements.password.value
-      const avatar = filePond.avatar.getFile()?.file;
+      const avatar = uploadedImage("avatar");
 
       // Tạo FormData 
       const formData = new FormData();
@@ -765,7 +732,7 @@ if (settingAccountAdminCreateForm) {
       formData.append("positionCompany", positionCompany);
       formData.append("status", status);
       formData.append("password", password);
-      formData.append("avatar", avatar);
+      if (avatar) formData.append("avatar", avatar);
 
       fetch(`/${pathAdmin}/setting/account-admin/create`, {
         method: "POST",
@@ -789,7 +756,7 @@ if (settingAccountAdminCreateForm) {
 // Setting Account Admin Edit Form
 const settingAccountAdminEditForm = document.querySelector("#setting-account-admin-edit-form");
 if (settingAccountAdminEditForm) {
-  const validator = new JustValidate('#setting-account-admin-edit-form');
+  const validator = createFormValidator('#setting-account-admin-edit-form');
 
   validator
     .addField('#fullName', [
@@ -866,7 +833,7 @@ if (settingAccountAdminEditForm) {
       const positionCompany = event.target.positionCompany.value;
       const status = event.target.status.value;
       const password = event.target.password.value; //Đầy đủ ra là: event.target.elements.password.value
-      const avatar = filePond.avatar.getFile()?.file;
+      const avatar = uploadedImage("avatar");
 
       // Tạo FormData 
       const formData = new FormData();
@@ -877,7 +844,7 @@ if (settingAccountAdminEditForm) {
       formData.append("positionCompany", positionCompany);
       formData.append("status", status);
       formData.append("password", password);
-      formData.append("avatar", avatar);
+      if (avatar) formData.append("avatar", avatar);
 
       fetch(`/${pathAdmin}/setting/account-admin/edit/${id}`, {
         method: "PATCH",
@@ -900,7 +867,7 @@ if (settingAccountAdminEditForm) {
 // Setting Role Ceate Form
 const settingRoleCreateForm = document.querySelector("#setting-role-create-form");
 if (settingRoleCreateForm) {
-  const validator = new JustValidate('#setting-role-create-form');
+  const validator = createFormValidator('#setting-role-create-form');
 
   validator
     .addField('#name', [
@@ -954,7 +921,7 @@ if (settingRoleCreateForm) {
 // Setting Role Edit Form
 const settingRoleEditForm = document.querySelector("#setting-role-edit-form");
 if (settingRoleEditForm) {
-  const validator = new JustValidate('#setting-role-edit-form');
+  const validator = createFormValidator('#setting-role-edit-form');
 
   validator
     .addField('#name', [
@@ -1008,7 +975,7 @@ if (settingRoleEditForm) {
 // Profile Edit Form
 const profileEditForm = document.querySelector("#profile-edit-form");
 if (profileEditForm) {
-  const validator = new JustValidate('#profile-edit-form');
+  const validator = createFormValidator('#profile-edit-form');
 
   validator
     .addField('#fullName', [
@@ -1052,14 +1019,14 @@ if (profileEditForm) {
       const fullName = event.target.fullName.value; //Đầy đủ ra là: event.target.elements.fullName.value
       const email = event.target.email.value; //Đầy đủ ra là: event.target.elements.email.value
       const phone = event.target.phone.value;
-      const avatar = filePond.avatar.getFile()?.file;
+      const avatar = uploadedImage("avatar");
 
       // Tạo FormData 
       const formData = new FormData();
       formData.append("fullName", fullName);
       formData.append("email", email);
       formData.append("phone", phone);
-      formData.append("avatar", avatar);
+      if (avatar) formData.append("avatar", avatar);
 
       fetch(`/${pathAdmin}/profile/edit`, {
         method: "PATCH",
@@ -1083,7 +1050,7 @@ if (profileEditForm) {
 // Profile Change Password Form
 const profileChangePasswordForm = document.querySelector("#profile-change-password-form");
 if (profileChangePasswordForm) {
-  const validator = new JustValidate('#profile-change-password-form');
+  const validator = createFormValidator('#profile-change-password-form');
 
   validator
     .addField('#password', [
@@ -1353,4 +1320,4 @@ if (search) {
     search.value = valueCurrent;
   }
 }
-// End Search 
+// End Search
