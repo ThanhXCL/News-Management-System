@@ -17,6 +17,7 @@ const schema = new mongoose.Schema(
     priceNewChildren: Number,
     priceNewBaby: Number,
     stockAdult: Number,
+    restoredOrderIds: { type: [String], default: undefined, select: false },
     stockChildren: Number,
     stockBaby: Number,
     locations: Array,

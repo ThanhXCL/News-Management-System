@@ -3,7 +3,9 @@ const City = require("../../models/city.model");
 const { paymentMethodList, paymentStatusList, statusList } = require("../../config/variable.config");
 const moment = require("moment");
 const axios = require('axios').default;
-const CryptoJS = require('crypto-js');
+const CryptoJS = require("crypto-js");
+const { availableMethods, receiptPath } = require("../../helpers/payment-method.helper");
+const { createHmac, timingSafeEqual, randomInt } = require("node:crypto");
 
 const { placeOrder, CheckoutError } = require("../../helpers/checkout.helper");
 const { configuration: momoConfig } = require("../../helpers/momo.helper");
@@ -73,6 +75,7 @@ module.exports.success = async (req, res) => {
       momoPending: orderDetail.paymentMethod === "momo" && orderDetail.paymentStatus !== "paid" && orderDetail.status !== "cancel",
       momoAvailable: Boolean(momoConfig()),
       momoUnavailable: req.query.momo === "unavailable",
+      paymentUnavailable: req.query.payment === "unavailable",
     });
   } catch (error) {
     res.redirect("/");
@@ -80,6 +83,7 @@ module.exports.success = async (req, res) => {
 }
 
 module.exports.paymentZaloPay = async (req, res) => {
+  if (!availableMethods().zalopay) return res.redirect("/cart");
   try {
     const { orderCode, phone } = req.query;
 
@@ -108,11 +112,11 @@ module.exports.paymentZaloPay = async (req, res) => {
     };
 
     const embed_data = {
-      redirecturl: `${process.env.WEBSITE_DOMAIN}/order/success?orderCode=${orderCode}&phone=${phone}`
+      redirecturl: new URL(receiptPath(orderDetail), process.env.WEBSITE_DOMAIN).href
     };
 
     const items = [{}];
-    const transID = Math.floor(Math.random() * 1000000);
+    const transID = randomInt(100000, 1000000);
     const order = {
       app_id: config.app_id,
       app_trans_id: `${moment().format('YYMMDD')}_${transID}`, // translation missing: vi.docs.shared.sample_code.comments.app_trans_id
@@ -130,67 +134,49 @@ module.exports.paymentZaloPay = async (req, res) => {
     const data = config.app_id + "|" + order.app_trans_id + "|" + order.app_user + "|" + order.amount + "|" + order.app_time + "|" + order.embed_data + "|" + order.item;
     order.mac = CryptoJS.HmacSHA256(data, config.key1).toString();
 
-    axios.post(config.endpoint, null, { params: order })
-      .then(response => {
-        if (response.data.return_code == 1) {
-          res.redirect(response.data.order_url);
-        } else {
-          res.redirect("/");
-        }
-      })
-      .catch(err => console.log(err));
+    const { data: response } = await axios.post(config.endpoint, null, { params: order, timeout: 8000, maxRedirects: 0 });
+    if (Number(response.return_code) === 1 && new URL(response.order_url).protocol === "https:") {
+      return res.redirect(response.order_url);
+    }
+    return res.redirect(receiptPath(orderDetail, { payment: "unavailable" }));
   } catch (error) {
-    console.log(error);
-    res.redirect("/");
+    console.error("Không mở được ZaloPay:", error.code || error.name);
+    return res.redirect(validLookup(req.query.orderCode, req.query.phone)
+      ? receiptPath({ code: req.query.orderCode, phone: req.query.phone }, { payment: "unavailable" })
+      : "/");
   }
 }
 
 module.exports.paymentZaloPayResultPost = async (req, res) => {
-  const config = {
-    key2: process.env.ZALOPAY_KEY2
-  };
-
-  let result = {};
-
+  const key = process.env.ZALOPAY_KEY2;
+  if (!key) return res.status(503).json({ return_code: 0, return_message: "Unavailable" });
   try {
-    let dataStr = req.body.data;
-    let reqMac = req.body.mac;
-
-    let mac = CryptoJS.HmacSHA256(dataStr, config.key2).toString();
-
-    // kiểm tra callback hợp lệ (đến từ ZaloPay server)
-    if (reqMac !== mac) {
-      // callback không hợp lệ
-      result.return_code = -1;
-      result.return_message = "mac not equal";
+    const { data, mac } = req.body || {};
+    if (typeof data !== "string" || !equalSignature(mac, createHmac("sha256", key).update(data).digest("hex"))) {
+      return res.json({ return_code: -1, return_message: "Invalid notification" });
     }
-    else {
-      // thanh toán thành công
-      // merchant cập nhật trạng thái cho đơn hàng
-      let dataJson = JSON.parse(dataStr, config.key2);
-
-      // Cập nhật trạng thái đơn hàng thành đã thanh toán 
-      const [orderCode, phone] = dataJson.app_user.split("-");
-      await Order.updateOne({
-        code: orderCode,
-        phone: phone, paymentMethod: "zalopay", total: dataJson.amount, deleted: false
-      }, {
-        paymentStatus: "paid"
-      })
-
-      result.return_code = 1;
-      result.return_message = "success";
+    const payment = JSON.parse(data);
+    const [code, phone] = String(payment.app_user || "").split("-");
+    if (!validLookup(code, phone) || String(payment.app_id) !== String(process.env.ZALOPAY_APPID)) {
+      return res.json({ return_code: -1, return_message: "Invalid order" });
     }
-  } catch (ex) {
-    result.return_code = 0; // ZaloPay server sẽ callback lại (tối đa 3 lần)
-    result.return_message = ex.message;
+    const matching = { code, phone, paymentMethod: "zalopay", total: payment.amount, deleted: false };
+    const order = await Order.findOne(matching);
+    if (!order) return res.json({ return_code: -1, return_message: "Order not found" });
+    await Order.updateOne({ ...matching, paymentStatus: "unpaid" }, { $set: { paymentStatus: "paid", paidAt: new Date() } });
+    return res.json({ return_code: 1, return_message: "Success" });
+  } catch {
+    return res.json({ return_code: 0, return_message: "Please retry" });
   }
+};
 
-  // thông báo kết quả cho ZaloPay server
-  res.json(result);
+function equalSignature(provided, expected) {
+  return typeof provided === "string" && provided.length === expected.length &&
+    /^[a-f0-9]+$/i.test(provided) && timingSafeEqual(Buffer.from(provided, "hex"), Buffer.from(expected, "hex"));
 }
 
 module.exports.paymentVNPay = async (req, res) => {
+  if (!availableMethods().vnpay) return res.redirect("/cart");
   try {
     const { orderCode, phone } = req.query;
 
@@ -213,10 +199,7 @@ module.exports.paymentVNPay = async (req, res) => {
     let date = new Date();
     let createDate = moment(date).utcOffset(7).format('YYYYMMDDHHmmss');
 
-    let ipAddr = req.headers['x-forwarded-for'] ||
-      req.connection.remoteAddress ||
-      req.socket.remoteAddress ||
-      req.connection.socket.remoteAddress;
+    const ipAddr = req.ip || req.socket.remoteAddress;
 
     let tmnCode = process.env.VNPAY_TMNCODE;
     let secretKey = process.env.VNPAY_SECRET;
@@ -245,84 +228,43 @@ module.exports.paymentVNPay = async (req, res) => {
       vnp_Params['vnp_BankCode'] = bankCode;
     }
 
-    vnp_Params = sortObject(vnp_Params);
-
-    let querystring = require('qs');
-    let signData = querystring.stringify(vnp_Params, { encode: false });
-    let crypto = require("crypto");
-    let hmac = crypto.createHmac("sha512", secretKey);
-    let signed = hmac.update(new Buffer(signData, 'utf-8')).digest("hex");
-    vnp_Params['vnp_SecureHash'] = signed;
-    vnpUrl += '?' + querystring.stringify(vnp_Params, { encode: false });
-
-    res.redirect(vnpUrl);
+    const query = encodeGatewayParams(vnp_Params);
+    const signature = createHmac("sha512", secretKey).update(query).digest("hex");
+    const paymentUrl = new URL(vnpUrl);
+    paymentUrl.search = query + "&vnp_SecureHash=" + signature;
+    res.redirect(paymentUrl.href);
   } catch (error) {
-    console.log(error);
+    console.error("Không mở được VNPay:", error.code || error.name);
     res.redirect("/");
   }
 }
 
 module.exports.paymentVNPayResult = async (req, res) => {
+  const secret = process.env.VNPAY_SECRET;
+  if (!secret) return res.redirect("/");
   try {
-    let vnp_Params = req.query;
-
-    let secureHash = vnp_Params['vnp_SecureHash'];
-
-    delete vnp_Params['vnp_SecureHash'];
-    delete vnp_Params['vnp_SecureHashType'];
-
-    vnp_Params = sortObject(vnp_Params);
-
-    let secretKey = process.env.VNPAY_SECRET;
-
-    let querystring = require('qs');
-    let signData = querystring.stringify(vnp_Params, { encode: false });
-    let crypto = require("crypto");
-    let hmac = crypto.createHmac("sha512", secretKey);
-    let signed = hmac.update(new Buffer(signData, 'utf-8')).digest("hex");
-
-    if (secureHash === signed && vnp_Params.vnp_ResponseCode === "00" && vnp_Params.vnp_TransactionStatus === "00") {
-      //Kiem tra xem du lieu trong db co hop le hay khong va thong bao ket qua
-      const [orderCode, phone] = vnp_Params["vnp_TxnRef"].split("-");
-      await Order.updateOne({
-        code: orderCode,
-        phone: phone, paymentMethod: "vnpay", total: Number(vnp_Params.vnp_Amount) / 100, deleted: false
-      }, {
-        paymentStatus: "paid"
-      })
-      res.redirect(`${process.env.WEBSITE_DOMAIN}/order/success?orderCode=${orderCode}&phone=${phone}`)
-    } else {
-      res.redirect("/")
+    const { vnp_SecureHash, vnp_SecureHashType, ...params } = req.query;
+    if (Object.values(params).some(value => typeof value !== "string")) return res.redirect("/");
+    const query = encodeGatewayParams(params);
+    const signed = createHmac("sha512", secret).update(query).digest("hex");
+    if (!equalSignature(vnp_SecureHash, signed) || params.vnp_TmnCode !== process.env.VNPAY_TMNCODE) return res.redirect("/");
+    const [code, phone] = String(params.vnp_TxnRef || "").split("-");
+    if (!validLookup(code, phone)) return res.redirect("/");
+    const order = await Order.findOne({
+      code, phone, paymentMethod: "vnpay", total: Number(params.vnp_Amount) / 100, deleted: false,
+    });
+    if (!order) return res.redirect("/");
+    const paid = params.vnp_ResponseCode === "00" && params.vnp_TransactionStatus === "00";
+    if (paid) {
+      await Order.updateOne({ _id: order.id, paymentStatus: "unpaid" }, { $set: { paymentStatus: "paid", paidAt: new Date() } });
     }
-  } catch (error) {
-    console.log(error);
-    res.redirect("/");
+    return res.redirect(receiptPath(order, paid ? {} : { payment: "unavailable" }));
+  } catch {
+    return res.redirect("/");
   }
-}
+};
 
-function sortObject(obj) {
-  if (typeof obj !== 'object' || obj === null) {
-    throw new TypeError('Input must be a plain object');
-  }
-
-  let sorted = {};
-  let str = [];
-  let key;
-
-  // Duyệt qua các thuộc tính của đối tượng
-  for (key in obj) {
-    if (Object.prototype.hasOwnProperty.call(obj, key)) {
-      str.push(encodeURIComponent(key));
-    }
-  }
-
-  // Sắp xếp các khóa
-  str.sort();
-
-  // Tạo đối tượng mới với các khóa đã sắp xếp
-  for (key = 0; key < str.length; key++) {
-    sorted[str[key]] = encodeURIComponent(obj[str[key]]).replace(/%20/g, "+");
-  }
-
-  return sorted;
+function encodeGatewayParams(params) {
+  const formValue = value => encodeURIComponent(value).replace(/%20/g, "+");
+  return Object.keys(params).sort().map(key => formValue(key) + "=" + formValue(params[key])).join("&");
 }

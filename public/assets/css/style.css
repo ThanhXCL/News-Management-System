@@ -3052,3 +3052,58 @@ footer#lien-he, #cam-nang { scroll-margin-top: 80px; }
 @media (max-width: 575.98px) {
     .header .inner-logo .brand-logo { height: 46px; }
 }
+
+.order-receipt {
+    display: grid;
+    gap: 16px;
+    max-width: 880px;
+    margin: 0 auto;
+    padding-block: 24px 36px;
+}
+.receipt-header {
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 10px;
+    margin-bottom: 16px;
+}
+.receipt-header h1, .receipt-block-title { margin: 0; color: var(--color-primary); }
+.receipt-header h1 { font-size: clamp(23px, 4vw, 30px); }
+.receipt-block-title { margin-bottom: 12px; font-size: 20px; }
+.receipt-reference { margin: 5px 0 0; color: #4a5367; overflow-wrap: anywhere; }
+.receipt-status {
+    padding: 6px 9px;
+    border-radius: 8px;
+    background: #fff0d8;
+    color: #805009;
+    font-weight: 700;
+    font-size: 13px;
+}
+.receipt-status.receipt-paid { background: #dcf4e8; color: #17623f; }
+.receipt-info {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 164px), 1fr));
+    gap: 12px;
+    margin: 0;
+}
+.receipt-info dt { color: #526078; font-size: 13px; }
+.receipt-info dd { margin: 3px 0 0; font-weight: 600; overflow-wrap: anywhere; }
+.receipt-note { margin: 14px 0 0; padding: 10px 12px; border-radius: 8px; background: #f3f0fb; }
+.receipt-note p { margin: 0 0 6px; }
+.receipt-tour {
+    display: flex;
+    align-items: flex-start;
+    gap: 12px;
+    padding: 12px 0;
+    border-bottom: 1px solid #e4e8ef;
+}
+.receipt-photo { width: 72px; height: 58px; object-fit: cover; border-radius: 7px; flex-shrink: 0; }
+.receipt-tour-title { font-weight: 750; color: var(--color-primary); }
+.receipt-tour-meta { margin: 5px 0; color: #526078; font-size: 13px; }
+.receipt-quantities { margin: 0; padding-left: 16px; font-size: 13px; }
+.receipt-totals { margin: 16px 0; display: grid; gap: 8px; }
+.receipt-totals > div { display: flex; justify-content: space-between; gap: 12px; }
+.receipt-totals dd { margin: 0; font-weight: 700; white-space: nowrap; }
+.receipt-grand-total { color: var(--color-primary); font-weight: 800; }
+.receipt-back { font-weight: 700; color: var(--color-primary); }

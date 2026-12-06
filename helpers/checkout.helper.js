@@ -3,6 +3,7 @@ const { createHash, randomBytes } = require("node:crypto");
 const Order = require("../models/order.model");
 const Tour = require("../models/tour.model");
 const momo = require("./momo.helper");
+const { availableMethods, onlineMethods } = require("./payment-method.helper");
 
 const groups = ["Adult", "Children", "Baby"];
 
@@ -19,11 +20,11 @@ async function placeOrder(input) {
   }
   const previous = await previousOrder();
   if (previous) return previous;
-  if (paymentMethod === "momo" && !momo.configuration()) throw new CheckoutError("Ví MoMo chưa được cấu hình.");
+  if (!availableMethods()[paymentMethod]) throw new CheckoutError("Phương thức thanh toán chưa khả dụng.");
 
   const order = new Order({
     fullName, phone, note, paymentMethod, checkoutId, checkoutHash,
-    discount: 0, paymentStatus: "unpaid", status: "initial",
+    discount: 0, paymentStatus: "unpaid", status: "initial", inventoryReserved: true,
     momoReturnToken: paymentMethod === "momo" ? randomBytes(24).toString("hex") : undefined,
   });
   order.code = "OD" + order.id.toUpperCase();
@@ -62,6 +63,9 @@ async function placeOrder(input) {
     if (!Number.isSafeInteger(total) || (paymentMethod === "momo" && !momo.validAmount(total))) {
       throw new CheckoutError("Số tiền thanh toán MoMo phải từ 1.000đ đến 50.000.000đ.");
     }
+    if (onlineMethods.has(paymentMethod) && total === 0) {
+      throw new CheckoutError("Đơn hàng miễn phí không cần thanh toán qua cổng trực tuyến.");
+    }
     order.items = snapshots;
     order.subTotal = total;
     order.total = total;
@@ -84,7 +88,9 @@ async function placeOrder(input) {
         { _id: tourId }, { $inc: Object.fromEntries(Object.entries(stock).map(([field, delta]) => [field, -delta])) }
       )));
     }
-    return await previousOrder() || Promise.reject(error);
+    const savedByRequest = await previousOrder();
+    if (savedByRequest) return savedByRequest;
+    throw error;
   }
 }
 

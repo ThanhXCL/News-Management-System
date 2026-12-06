@@ -175,8 +175,8 @@ async function postJson(path, data) {
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify(data),
     });
-    const result = await response.json();
-    if (result.code !== "success") throw new Error(result.message || "Yêu cầu chưa được xử lý.");
+    const result = await response.json().catch(() => null);
+    if (!response.ok || result?.code !== "success") throw new Error(result?.message || "Yêu cầu chưa được xử lý. Vui lòng thử lại.");
     return result;
 }
 

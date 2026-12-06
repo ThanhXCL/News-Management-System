@@ -1,18 +1,17 @@
 const Tour = require("../../models/tour.model");
 const City = require("../../models/city.model");
 const moment = require("moment");
+const { availableMethods } = require("../../helpers/payment-method.helper");
 
 module.exports.cart = async (req, res) => {
-  const {
-    WEBSITE_DOMAIN, ZALOPAY_APPID, ZALOPAY_KEY1, ZALOPAY_KEY2, ZALOPAY_DOMAIN,
-    VNPAY_TMNCODE, VNPAY_SECRET, VNPAY_URL, BANK_NAME, BANK_ACCOUNT_NAME, BANK_ACCOUNT_NUMBER,
-  } = process.env;
+  const { BANK_NAME, BANK_ACCOUNT_NAME, BANK_ACCOUNT_NUMBER } = process.env;
+  const methods = availableMethods();
   res.render("client/pages/cart", {
     pageTitle: "Giỏ hàng",
-    momoAvailable: Boolean(require("../../helpers/momo.helper").configuration()),
-    zaloAvailable: Boolean(WEBSITE_DOMAIN && ZALOPAY_APPID && ZALOPAY_KEY1 && ZALOPAY_KEY2 && ZALOPAY_DOMAIN),
-    vnpAvailable: Boolean(WEBSITE_DOMAIN && VNPAY_TMNCODE && VNPAY_SECRET && VNPAY_URL),
-    bank: BANK_NAME && BANK_ACCOUNT_NAME && BANK_ACCOUNT_NUMBER
+    momoAvailable: methods.momo,
+    zaloAvailable: methods.zalopay,
+    vnpAvailable: methods.vnpay,
+    bank: methods.bank
       ? { name: BANK_NAME, accountName: BANK_ACCOUNT_NAME, accountNumber: BANK_ACCOUNT_NUMBER }
       : null,
   });

@@ -5,6 +5,8 @@ const schema = new mongoose.Schema(
     code: String,
     checkoutId: { type: String, unique: true, sparse: true },
     checkoutHash: String,
+    inventoryReserved: Boolean,
+    inventoryReleasedAt: Date,
     momoReturnToken: { type: String, sparse: true, index: true },
     momoPayUrl: String,
     momoTransId: String,

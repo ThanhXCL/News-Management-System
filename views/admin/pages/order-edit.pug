@@ -20,20 +20,22 @@ block main
                 textarea(id="note" name="note") #{orderDetail.note}
             .inner-group 
                 label(for="paymentMethod" class="inner-label") Phương thức thanh toán
-                select(id="paymentMethod" name="paymentMethod" disabled=(orderDetail.paymentMethod === "momo"))
-                    each item in paymentMethodList.filter(method => method.value !== "momo" || orderDetail.paymentMethod === "momo")
+                select(id="paymentMethod" name="paymentMethod" disabled=gatewayPayment)
+                    each item in paymentMethodList
                         option(
                             value=item.value
                             selected=(item.value == orderDetail.paymentMethod)
                             ) #{item.label}
             .inner-group 
                 label(for="paymentStatus" class="inner-label") Trạng thái thanh toán
-                select(id="paymentStatus" name="paymentStatus" disabled=(orderDetail.paymentMethod === "momo"))
+                select(id="paymentStatus" name="paymentStatus" disabled=gatewayPayment)
                     each item in paymentStatusList
                         option(
                             value=item.value
                             selected=(item.value == orderDetail.paymentStatus)
                             ) #{item.label}
+            if gatewayPayment
+                p.form-note Trạng thái thanh toán được xác nhận từ cổng thanh toán.
             .inner-group 
                 label(class="inner-label") Ngày đặt
                 input(type="datetime-local" value=orderDetail.createdAtFormat readonly)
