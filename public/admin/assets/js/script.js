@@ -1093,17 +1093,19 @@ if (profileChangePasswordForm) {
 // Sider
 const sider = document.querySelector(".sider");
 if (sider) {
-  const pathNameCurrent = location.pathname;
-  const splitPathNameCurrent = pathNameCurrent.split("/");
-  const menuList = sider.querySelectorAll("a");
-  menuList.forEach(item => {
-    const href = item.getAttribute("href");
-    const splitHref = href.split("/");
-    if (splitPathNameCurrent[1] == splitHref[1] && splitPathNameCurrent[2] == splitHref[2]) {
-      item.classList.add("active");
-      item.setAttribute("aria-current", "page");
-    }
-  })
+  const currentPath = location.pathname.replace(/\/+$/, "");
+  const links = [...sider.querySelectorAll("a")];
+  const exactLink = links.find(link => link.pathname === currentPath);
+  const section = currentPath.split("/")[2];
+  const sectionsWithSubpages = ["tour", "category", "order", "departure", "setting", "profile"];
+  const sectionPath = `/${pathAdmin}/${section}`;
+  const activeLink = exactLink || (sectionsWithSubpages.includes(section) && currentPath.startsWith(sectionPath + "/") && links.find(link =>
+    link.pathname === sectionPath || link.pathname.startsWith(sectionPath + "/")
+  ));
+  if (activeLink) {
+    activeLink.classList.add("active");
+    activeLink.setAttribute("aria-current", "page");
+  }
 }
 // End Sider
 
