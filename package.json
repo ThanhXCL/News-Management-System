@@ -5,6 +5,7 @@
   "license": "MIT",
   "scripts": {
     "start": "node index.js",
+    "test": "node tests/booking.integration.js",
     "dev": "nodemon index.js",
     "setup": "node scripts/setup.js",
     "admin:create": "node scripts/create-admin.js"

@@ -1,0 +1,1090 @@
+{
+  "categories": [
+    {
+      "name": "Tour miền Bắc",
+      "slug": "tour-mien-bac",
+      "parent": "",
+      "avatar": "/assets/images/banner-8.jpg"
+    },
+    {
+      "name": "Tour miền Nam",
+      "slug": "tour-mien-nam",
+      "parent": "",
+      "avatar": "/assets/images/tours/phu-quoc-dao-ngoc.jpg"
+    },
+    {
+      "name": "Tour nước ngoài",
+      "slug": "tour-nuoc-ngoai",
+      "parent": "",
+      "avatar": "/assets/images/banner-2.png",
+      "position": 5
+    },
+    {
+      "name": "Tour miền Trung",
+      "slug": "tour-mien-trung",
+      "parent": "",
+      "avatar": "/assets/images/banner-16.jpg",
+      "position": 11
+    },
+    {
+      "name": "Tour châu Á",
+      "slug": "tour-chau-a",
+      "parent": "tour-nuoc-ngoai",
+      "avatar": "/assets/images/product-4.jpg",
+      "position": 13
+    },
+    {
+      "name": "Tour châu Âu",
+      "slug": "tour-chau-au",
+      "parent": "tour-nuoc-ngoai",
+      "avatar": "/assets/images/product-3.jpg",
+      "position": 14
+    },
+    {
+      "name": "Tour châu Phi",
+      "slug": "tour-chau-phi",
+      "parent": "tour-nuoc-ngoai",
+      "avatar": "/assets/images/tours/ai-cap-cairo-giza-va-luxor.jpg",
+      "position": 15
+    },
+    {
+      "name": "Tour châu Mỹ",
+      "slug": "tour-chau-my",
+      "parent": "tour-nuoc-ngoai",
+      "avatar": "/assets/images/tours/hoa-ky-california-va-grand-canyon.jpg",
+      "position": 16
+    }
+  ],
+  "tours": [
+    {
+      "name": "Hạ Long – Vịnh di sản",
+      "slug": "ha-long-vinh-di-san",
+      "category": "tour-mien-bac",
+      "avatar": "/assets/images/banner-8.jpg",
+      "images": [
+        "/assets/images/banner-8.jpg",
+        "/assets/images/tours/ha-long-vinh-di-san.jpg",
+        "/assets/images/tours/ha-long-vinh-di-san-2.jpg"
+      ],
+      "cities": [
+        "Hà Nội"
+      ],
+      "position": 1,
+      "time": "3 ngày 2 đêm",
+      "vehicle": "Ô tô",
+      "priceAdult": 2190000,
+      "priceNewAdult": 1890000
+    },
+    {
+      "name": "Ninh Bình – Tràng An",
+      "slug": "ninh-binh-trang-an",
+      "category": "tour-mien-bac",
+      "avatar": "/assets/images/tours/ninh-binh-trang-an.jpg",
+      "images": [
+        "/assets/images/tours/ninh-binh-trang-an.jpg"
+      ],
+      "cities": [
+        "Hà Nội"
+      ],
+      "position": 2,
+      "time": "3 ngày 2 đêm",
+      "vehicle": "Ô tô",
+      "priceAdult": 2790000,
+      "priceNewAdult": 2490000
+    },
+    {
+      "name": "Phú Quốc – Đảo ngọc",
+      "slug": "phu-quoc-dao-ngoc",
+      "category": "tour-mien-nam",
+      "avatar": "/assets/images/tours/phu-quoc-dao-ngoc.jpg",
+      "images": [
+        "/assets/images/tours/phu-quoc-dao-ngoc.jpg"
+      ],
+      "cities": [
+        "TP. Hồ Chí Minh"
+      ],
+      "position": 3,
+      "time": "3 ngày 2 đêm",
+      "vehicle": "Ô tô",
+      "priceAdult": 5790000,
+      "priceNewAdult": 5490000
+    },
+    {
+      "name": "Cần Thơ – Chợ nổi Cái Răng",
+      "slug": "can-tho-cho-noi-cai-rang",
+      "category": "tour-mien-nam",
+      "avatar": "/assets/images/tours/can-tho-cho-noi-cai-rang.jpg",
+      "images": [
+        "/assets/images/tours/can-tho-cho-noi-cai-rang.jpg"
+      ],
+      "cities": [
+        "TP. Hồ Chí Minh"
+      ],
+      "position": 4,
+      "time": "3 ngày 2 đêm",
+      "vehicle": "Ô tô",
+      "priceAdult": 3590000,
+      "priceNewAdult": 3290000
+    },
+    {
+      "name": "Hà Giang – Cung đường Đồng Văn",
+      "slug": "ha-giang-cung-duong-dong-van",
+      "category": "tour-mien-bac",
+      "avatar": "/assets/images/tours/ha-giang-cung-duong-dong-van.jpg",
+      "images": [
+        "/assets/images/tours/ha-giang-cung-duong-dong-van.jpg"
+      ],
+      "cities": [
+        "Hà Nội"
+      ],
+      "position": 10,
+      "time": "4 ngày 3 đêm",
+      "vehicle": "Ô tô",
+      "priceAdult": 5150000,
+      "priceNewAdult": 4590000
+    },
+    {
+      "name": "Mộc Châu – Đồi chè và thác Dải Yếm",
+      "slug": "moc-chau-doi-che-va-thac-dai-yem",
+      "category": "tour-mien-bac",
+      "avatar": "/assets/images/tours/moc-chau-doi-che-va-thac-dai-yem.jpg",
+      "images": [
+        "/assets/images/tours/moc-chau-doi-che-va-thac-dai-yem.jpg"
+      ],
+      "cities": [
+        "Hà Nội"
+      ],
+      "position": 12,
+      "time": "3 ngày 2 đêm",
+      "vehicle": "Ô tô",
+      "priceAdult": 3130000,
+      "priceNewAdult": 2790000
+    },
+    {
+      "name": "Cao Bằng – Thác Bản Giốc và động Ngườm Ngao",
+      "slug": "cao-bang-thac-ban-gioc-va-dong-nguom-ngao",
+      "category": "tour-mien-bac",
+      "avatar": "/assets/images/tours/cao-bang-thac-ban-gioc-va-dong-nguom-ngao.jpg",
+      "images": [
+        "/assets/images/tours/cao-bang-thac-ban-gioc-va-dong-nguom-ngao.jpg"
+      ],
+      "cities": [
+        "Hà Nội"
+      ],
+      "position": 13,
+      "time": "4 ngày 3 đêm",
+      "vehicle": "Ô tô",
+      "priceAdult": 4810000,
+      "priceNewAdult": 4290000
+    },
+    {
+      "name": "Bắc Kạn – Hồ Ba Bể",
+      "slug": "bac-kan-ho-ba-be",
+      "category": "tour-mien-bac",
+      "avatar": "/assets/images/tours/bac-kan-ho-ba-be.jpg",
+      "images": [
+        "/assets/images/tours/bac-kan-ho-ba-be.jpg"
+      ],
+      "cities": [
+        "Hà Nội"
+      ],
+      "position": 14,
+      "time": "3 ngày 2 đêm",
+      "vehicle": "Ô tô",
+      "priceAdult": 3240000,
+      "priceNewAdult": 2890000
+    },
+    {
+      "name": "Huế – Đại Nội và sông Hương",
+      "slug": "hue-dai-noi-va-song-huong",
+      "category": "tour-mien-trung",
+      "avatar": "/assets/images/tours/hue-dai-noi-va-song-huong.jpg",
+      "images": [
+        "/assets/images/tours/hue-dai-noi-va-song-huong.jpg"
+      ],
+      "cities": [
+        "Đà Nẵng"
+      ],
+      "position": 19,
+      "time": "3 ngày 2 đêm",
+      "vehicle": "Ô tô",
+      "priceAdult": 4250000,
+      "priceNewAdult": 3790000
+    },
+    {
+      "name": "Quảng Bình – Phong Nha và Thiên Đường",
+      "slug": "quang-binh-phong-nha-va-thien-duong",
+      "category": "tour-mien-trung",
+      "avatar": "/assets/images/tours/quang-binh-phong-nha-va-thien-duong.jpg",
+      "images": [
+        "/assets/images/tours/quang-binh-phong-nha-va-thien-duong.jpg"
+      ],
+      "cities": [
+        "Đà Nẵng"
+      ],
+      "position": 20,
+      "time": "4 ngày 3 đêm",
+      "vehicle": "Ô tô",
+      "priceAdult": 5590000,
+      "priceNewAdult": 4990000
+    },
+    {
+      "name": "Quy Nhơn – Kỳ Co và Eo Gió",
+      "slug": "quy-nhon-ky-co-va-eo-gio",
+      "category": "tour-mien-trung",
+      "avatar": "/assets/images/tours/quy-nhon-ky-co-va-eo-gio.jpg",
+      "images": [
+        "/assets/images/tours/quy-nhon-ky-co-va-eo-gio.jpg"
+      ],
+      "cities": [
+        "Đà Nẵng"
+      ],
+      "position": 21,
+      "time": "3 ngày 2 đêm",
+      "vehicle": "Ô tô",
+      "priceAdult": 4810000,
+      "priceNewAdult": 4290000
+    },
+    {
+      "name": "Phú Yên – Gành Đá Đĩa và Mũi Điện",
+      "slug": "phu-yen-ganh-da-dia-va-mui-dien",
+      "category": "tour-mien-trung",
+      "avatar": "/assets/images/tours/phu-yen-ganh-da-dia-va-mui-dien.jpg",
+      "images": [
+        "/assets/images/tours/phu-yen-ganh-da-dia-va-mui-dien.jpg"
+      ],
+      "cities": [
+        "Đà Nẵng"
+      ],
+      "position": 22,
+      "time": "3 ngày 2 đêm",
+      "vehicle": "Ô tô",
+      "priceAdult": 4470000,
+      "priceNewAdult": 3990000
+    },
+    {
+      "name": "Nha Trang – Vịnh biển và Tháp Bà",
+      "slug": "nha-trang-vinh-bien-va-thap-ba",
+      "category": "tour-mien-trung",
+      "avatar": "/assets/images/tours/nha-trang-vinh-bien-va-thap-ba.jpg",
+      "images": [
+        "/assets/images/tours/nha-trang-vinh-bien-va-thap-ba.jpg"
+      ],
+      "cities": [
+        "Đà Nẵng"
+      ],
+      "position": 23,
+      "time": "4 ngày 3 đêm",
+      "vehicle": "Ô tô",
+      "priceAdult": 6490000,
+      "priceNewAdult": 5790000
+    },
+    {
+      "name": "Quảng Ngãi – Đảo Lý Sơn",
+      "slug": "quang-ngai-dao-ly-son",
+      "category": "tour-mien-trung",
+      "avatar": "/assets/images/tours/quang-ngai-dao-ly-son.jpg",
+      "images": [
+        "/assets/images/tours/quang-ngai-dao-ly-son.jpg"
+      ],
+      "cities": [
+        "Đà Nẵng"
+      ],
+      "position": 24,
+      "time": "3 ngày 2 đêm",
+      "vehicle": "Ô tô",
+      "priceAdult": 4590000,
+      "priceNewAdult": 4090000
+    },
+    {
+      "name": "Ninh Thuận – Vĩnh Hy và Hang Rái",
+      "slug": "ninh-thuan-vinh-hy-va-hang-rai",
+      "category": "tour-mien-trung",
+      "avatar": "/assets/images/tours/ninh-thuan-vinh-hy-va-hang-rai.jpg",
+      "images": [
+        "/assets/images/tours/ninh-thuan-vinh-hy-va-hang-rai.jpg"
+      ],
+      "cities": [
+        "Đà Nẵng"
+      ],
+      "position": 25,
+      "time": "3 ngày 2 đêm",
+      "vehicle": "Ô tô",
+      "priceAdult": 5030000,
+      "priceNewAdult": 4490000
+    },
+    {
+      "name": "Tây Ninh – Núi Bà Đen và Tòa Thánh",
+      "slug": "tay-ninh-nui-ba-den-va-toa-thanh",
+      "category": "tour-mien-nam",
+      "avatar": "/assets/images/tours/tay-ninh-nui-ba-den-va-toa-thanh.jpg",
+      "images": [
+        "/assets/images/tours/tay-ninh-nui-ba-den-va-toa-thanh.jpg"
+      ],
+      "cities": [
+        "TP. Hồ Chí Minh"
+      ],
+      "position": 26,
+      "time": "2 ngày 1 đêm",
+      "vehicle": "Ô tô",
+      "priceAdult": 2120000,
+      "priceNewAdult": 1890000
+    },
+    {
+      "name": "Vũng Tàu – Bãi Sau và Hồ Tràm",
+      "slug": "vung-tau-bai-sau-va-ho-tram",
+      "category": "tour-mien-nam",
+      "avatar": "/assets/images/tours/vung-tau-bai-sau-va-ho-tram.jpg",
+      "images": [
+        "/assets/images/tours/vung-tau-bai-sau-va-ho-tram.jpg"
+      ],
+      "cities": [
+        "TP. Hồ Chí Minh"
+      ],
+      "position": 27,
+      "time": "3 ngày 2 đêm",
+      "vehicle": "Ô tô",
+      "priceAdult": 3470000,
+      "priceNewAdult": 3090000
+    },
+    {
+      "name": "Côn Đảo – Biển Đầm Trầu và di tích",
+      "slug": "con-dao-bien-dam-trau-va-di-tich",
+      "category": "tour-mien-nam",
+      "avatar": "/assets/images/tours/con-dao-bien-dam-trau-va-di-tich.jpg",
+      "images": [
+        "/assets/images/tours/con-dao-bien-dam-trau-va-di-tich.jpg"
+      ],
+      "cities": [
+        "TP. Hồ Chí Minh"
+      ],
+      "position": 28,
+      "time": "4 ngày 3 đêm",
+      "vehicle": "Máy bay và ô tô",
+      "priceAdult": 7390000,
+      "priceNewAdult": 6590000
+    },
+    {
+      "name": "Bến Tre – Cồn Phụng và làng nghề dừa",
+      "slug": "ben-tre-con-phung-va-lang-nghe-dua",
+      "category": "tour-mien-nam",
+      "avatar": "/assets/images/tours/ben-tre-con-phung-va-lang-nghe-dua.jpg",
+      "images": [
+        "/assets/images/tours/ben-tre-con-phung-va-lang-nghe-dua.jpg"
+      ],
+      "cities": [
+        "TP. Hồ Chí Minh"
+      ],
+      "position": 29,
+      "time": "2 ngày 1 đêm",
+      "vehicle": "Ô tô",
+      "priceAdult": 2350000,
+      "priceNewAdult": 2090000
+    },
+    {
+      "name": "An Giang – Rừng tràm Trà Sư và Núi Sam",
+      "slug": "an-giang-rung-tram-tra-su-va-nui-sam",
+      "category": "tour-mien-nam",
+      "avatar": "/assets/images/tours/an-giang-rung-tram-tra-su-va-nui-sam.jpg",
+      "images": [
+        "/assets/images/tours/an-giang-rung-tram-tra-su-va-nui-sam.jpg"
+      ],
+      "cities": [
+        "TP. Hồ Chí Minh"
+      ],
+      "position": 30,
+      "time": "3 ngày 2 đêm",
+      "vehicle": "Ô tô",
+      "priceAdult": 3470000,
+      "priceNewAdult": 3090000
+    },
+    {
+      "name": "Đồng Tháp – Sa Đéc và Tràm Chim",
+      "slug": "dong-thap-sa-dec-va-tram-chim",
+      "category": "tour-mien-nam",
+      "avatar": "/assets/images/tours/dong-thap-sa-dec-va-tram-chim.jpg",
+      "images": [
+        "/assets/images/tours/dong-thap-sa-dec-va-tram-chim.jpg"
+      ],
+      "cities": [
+        "TP. Hồ Chí Minh"
+      ],
+      "position": 31,
+      "time": "3 ngày 2 đêm",
+      "vehicle": "Ô tô",
+      "priceAdult": 3020000,
+      "priceNewAdult": 2690000
+    },
+    {
+      "name": "Cà Mau – Đất Mũi và rừng ngập mặn",
+      "slug": "ca-mau-dat-mui-va-rung-ngap-man",
+      "category": "tour-mien-nam",
+      "avatar": "/assets/images/tours/ca-mau-dat-mui-va-rung-ngap-man.jpg",
+      "images": [
+        "/assets/images/tours/ca-mau-dat-mui-va-rung-ngap-man.jpg"
+      ],
+      "cities": [
+        "TP. Hồ Chí Minh"
+      ],
+      "position": 32,
+      "time": "4 ngày 3 đêm",
+      "vehicle": "Ô tô",
+      "priceAdult": 4360000,
+      "priceNewAdult": 3890000
+    },
+    {
+      "name": "TP. Hồ Chí Minh – Dinh Độc Lập và Củ Chi",
+      "slug": "tp-ho-chi-minh-dinh-doc-lap-va-cu-chi",
+      "category": "tour-mien-nam",
+      "avatar": "/assets/images/tours/tp-ho-chi-minh-dinh-doc-lap-va-cu-chi.jpg",
+      "images": [
+        "/assets/images/tours/tp-ho-chi-minh-dinh-doc-lap-va-cu-chi.jpg"
+      ],
+      "cities": [
+        "TP. Hồ Chí Minh"
+      ],
+      "position": 33,
+      "time": "2 ngày 1 đêm",
+      "vehicle": "Ô tô",
+      "priceAdult": 2460000,
+      "priceNewAdult": 2190000
+    },
+    {
+      "name": "Nhật Bản – Tokyo, Phú Sĩ và Kyoto",
+      "slug": "nhat-ban-tokyo-phu-si-va-kyoto",
+      "category": "tour-chau-a",
+      "avatar": "/assets/images/tours/nhat-ban-tokyo-phu-si-va-kyoto.jpg",
+      "images": [
+        "/assets/images/tours/nhat-ban-tokyo-phu-si-va-kyoto.jpg",
+        "/assets/images/tours/nhat-ban-tokyo-phu-si-va-kyoto-2.jpg"
+      ],
+      "cities": [
+        "TP. Hồ Chí Minh"
+      ],
+      "position": 34,
+      "time": "7 ngày 6 đêm",
+      "vehicle": "Máy bay và ô tô",
+      "priceAdult": 36950000,
+      "priceNewAdult": 32990000
+    },
+    {
+      "name": "Hàn Quốc – Seoul và đảo Nami",
+      "slug": "han-quoc-seoul-va-dao-nami",
+      "category": "tour-chau-a",
+      "avatar": "/assets/images/tours/han-quoc-seoul-va-dao-nami.jpg",
+      "images": [
+        "/assets/images/tours/han-quoc-seoul-va-dao-nami.jpg"
+      ],
+      "cities": [
+        "TP. Hồ Chí Minh"
+      ],
+      "position": 35,
+      "time": "5 ngày 4 đêm",
+      "vehicle": "Máy bay và ô tô",
+      "priceAdult": 21270000,
+      "priceNewAdult": 18990000
+    },
+    {
+      "name": "Thái Lan – Bangkok và Ayutthaya",
+      "slug": "thai-lan-bangkok-va-ayutthaya",
+      "category": "tour-chau-a",
+      "avatar": "/assets/images/tours/thai-lan-bangkok-va-ayutthaya.jpg",
+      "images": [
+        "/assets/images/tours/thai-lan-bangkok-va-ayutthaya.jpg"
+      ],
+      "cities": [
+        "TP. Hồ Chí Minh"
+      ],
+      "position": 36,
+      "time": "5 ngày 4 đêm",
+      "vehicle": "Máy bay và ô tô",
+      "priceAdult": 11190000,
+      "priceNewAdult": 9990000
+    },
+    {
+      "name": "Malaysia – Kuala Lumpur và Malacca",
+      "slug": "malaysia-kuala-lumpur-va-malacca",
+      "category": "tour-chau-a",
+      "avatar": "/assets/images/tours/malaysia-kuala-lumpur-va-malacca.jpg",
+      "images": [
+        "/assets/images/tours/malaysia-kuala-lumpur-va-malacca.jpg"
+      ],
+      "cities": [
+        "TP. Hồ Chí Minh"
+      ],
+      "position": 38,
+      "time": "4 ngày 3 đêm",
+      "vehicle": "Máy bay và ô tô",
+      "priceAdult": 13430000,
+      "priceNewAdult": 11990000
+    },
+    {
+      "name": "Đài Loan – Đài Bắc và Cửu Phần",
+      "slug": "dai-loan-dai-bac-va-cuu-phan",
+      "category": "tour-chau-a",
+      "avatar": "/assets/images/tours/dai-loan-dai-bac-va-cuu-phan.jpg",
+      "images": [
+        "/assets/images/tours/dai-loan-dai-bac-va-cuu-phan.jpg"
+      ],
+      "cities": [
+        "TP. Hồ Chí Minh"
+      ],
+      "position": 39,
+      "time": "5 ngày 4 đêm",
+      "vehicle": "Máy bay và ô tô",
+      "priceAdult": 19030000,
+      "priceNewAdult": 16990000
+    },
+    {
+      "name": "Indonesia – Bali và Ubud",
+      "slug": "indonesia-bali-va-ubud",
+      "category": "tour-chau-a",
+      "avatar": "/assets/images/tours/indonesia-bali-va-ubud.jpg",
+      "images": [
+        "/assets/images/tours/indonesia-bali-va-ubud.jpg"
+      ],
+      "cities": [
+        "TP. Hồ Chí Minh"
+      ],
+      "position": 40,
+      "time": "5 ngày 4 đêm",
+      "vehicle": "Máy bay và ô tô",
+      "priceAdult": 17910000,
+      "priceNewAdult": 15990000
+    },
+    {
+      "name": "Trung Quốc – Bắc Kinh và Thượng Hải",
+      "slug": "trung-quoc-bac-kinh-va-thuong-hai",
+      "category": "tour-chau-a",
+      "avatar": "/assets/images/tours/trung-quoc-bac-kinh-va-thuong-hai.jpg",
+      "images": [
+        "/assets/images/tours/trung-quoc-bac-kinh-va-thuong-hai.jpg"
+      ],
+      "cities": [
+        "TP. Hồ Chí Minh"
+      ],
+      "position": 41,
+      "time": "6 ngày 5 đêm",
+      "vehicle": "Máy bay và ô tô",
+      "priceAdult": 25750000,
+      "priceNewAdult": 22990000
+    },
+    {
+      "name": "Thụy Sĩ – Lucerne và vùng núi Alps",
+      "slug": "thuy-si-lucerne-va-vung-nui-alps",
+      "category": "tour-chau-au",
+      "avatar": "/assets/images/tours/thuy-si-lucerne-va-vung-nui-alps.jpg",
+      "images": [
+        "/assets/images/tours/thuy-si-lucerne-va-vung-nui-alps.jpg"
+      ],
+      "cities": [
+        "Hà Nội"
+      ],
+      "position": 44,
+      "time": "7 ngày 6 đêm",
+      "vehicle": "Máy bay và ô tô",
+      "priceAdult": 72790000,
+      "priceNewAdult": 64990000
+    },
+    {
+      "name": "Tây Ban Nha – Madrid và Barcelona",
+      "slug": "tay-ban-nha-madrid-va-barcelona",
+      "category": "tour-chau-au",
+      "avatar": "/assets/images/tours/tay-ban-nha-madrid-va-barcelona.jpg",
+      "images": [
+        "/assets/images/tours/tay-ban-nha-madrid-va-barcelona.jpg"
+      ],
+      "cities": [
+        "Hà Nội"
+      ],
+      "position": 45,
+      "time": "8 ngày 7 đêm",
+      "vehicle": "Máy bay và ô tô",
+      "priceAdult": 64950000,
+      "priceNewAdult": 57990000
+    },
+    {
+      "name": "Đức – Munich và lâu đài Neuschwanstein",
+      "slug": "duc-munich-va-lau-dai-neuschwanstein",
+      "category": "tour-chau-au",
+      "avatar": "/assets/images/tours/duc-munich-va-lau-dai-neuschwanstein.jpg",
+      "images": [
+        "/assets/images/tours/duc-munich-va-lau-dai-neuschwanstein.jpg"
+      ],
+      "cities": [
+        "Hà Nội"
+      ],
+      "position": 46,
+      "time": "7 ngày 6 đêm",
+      "vehicle": "Máy bay và ô tô",
+      "priceAdult": 61590000,
+      "priceNewAdult": 54990000
+    },
+    {
+      "name": "Hà Lan và Bỉ – Amsterdam, Bruges và Brussels",
+      "slug": "ha-lan-va-bi-amsterdam-bruges-va-brussels",
+      "category": "tour-chau-au",
+      "avatar": "/assets/images/tours/ha-lan-va-bi-amsterdam-bruges-va-brussels.jpg",
+      "images": [
+        "/assets/images/tours/ha-lan-va-bi-amsterdam-bruges-va-brussels.jpg"
+      ],
+      "cities": [
+        "Hà Nội"
+      ],
+      "position": 47,
+      "time": "8 ngày 7 đêm",
+      "vehicle": "Máy bay và ô tô",
+      "priceAdult": 63830000,
+      "priceNewAdult": 56990000
+    },
+    {
+      "name": "Áo và Séc – Vienna và Prague",
+      "slug": "ao-va-sec-vienna-va-prague",
+      "category": "tour-chau-au",
+      "avatar": "/assets/images/tours/ao-va-sec-vienna-va-prague.jpg",
+      "images": [
+        "/assets/images/tours/ao-va-sec-vienna-va-prague.jpg"
+      ],
+      "cities": [
+        "Hà Nội"
+      ],
+      "position": 48,
+      "time": "8 ngày 7 đêm",
+      "vehicle": "Máy bay và ô tô",
+      "priceAdult": 62710000,
+      "priceNewAdult": 55990000
+    },
+    {
+      "name": "Vương quốc Anh – London, Bath và Oxford",
+      "slug": "vuong-quoc-anh-london-bath-va-oxford",
+      "category": "tour-chau-au",
+      "avatar": "/assets/images/tours/vuong-quoc-anh-london-bath-va-oxford.jpg",
+      "images": [
+        "/assets/images/tours/vuong-quoc-anh-london-bath-va-oxford.jpg",
+        "/assets/images/tours/vuong-quoc-anh-london-bath-va-oxford-2.jpg"
+      ],
+      "cities": [
+        "Hà Nội"
+      ],
+      "position": 49,
+      "time": "8 ngày 7 đêm",
+      "vehicle": "Máy bay và ô tô",
+      "priceAdult": 70550000,
+      "priceNewAdult": 62990000
+    },
+    {
+      "name": "Ai Cập – Cairo, Giza và Luxor",
+      "slug": "ai-cap-cairo-giza-va-luxor",
+      "category": "tour-chau-phi",
+      "avatar": "/assets/images/tours/ai-cap-cairo-giza-va-luxor.jpg",
+      "images": [
+        "/assets/images/tours/ai-cap-cairo-giza-va-luxor.jpg",
+        "/assets/images/tours/ai-cap-cairo-giza-va-luxor-2.jpg"
+      ],
+      "cities": [
+        "TP. Hồ Chí Minh"
+      ],
+      "position": 50,
+      "time": "8 ngày 7 đêm",
+      "vehicle": "Máy bay và ô tô",
+      "priceAdult": 52630000,
+      "priceNewAdult": 46990000
+    },
+    {
+      "name": "Maroc – Marrakech, Fes và Chefchaouen",
+      "slug": "maroc-marrakech-fes-va-chefchaouen",
+      "category": "tour-chau-phi",
+      "avatar": "/assets/images/tours/maroc-marrakech-fes-va-chefchaouen.jpg",
+      "images": [
+        "/assets/images/tours/maroc-marrakech-fes-va-chefchaouen.jpg"
+      ],
+      "cities": [
+        "TP. Hồ Chí Minh"
+      ],
+      "position": 51,
+      "time": "9 ngày 8 đêm",
+      "vehicle": "Máy bay và ô tô",
+      "priceAdult": 59350000,
+      "priceNewAdult": 52990000
+    },
+    {
+      "name": "Kenya – Nairobi và Masai Mara",
+      "slug": "kenya-nairobi-va-masai-mara",
+      "category": "tour-chau-phi",
+      "avatar": "/assets/images/tours/kenya-nairobi-va-masai-mara.jpg",
+      "images": [
+        "/assets/images/tours/kenya-nairobi-va-masai-mara.jpg"
+      ],
+      "cities": [
+        "TP. Hồ Chí Minh"
+      ],
+      "position": 52,
+      "time": "8 ngày 7 đêm",
+      "vehicle": "Máy bay và ô tô",
+      "priceAdult": 81750000,
+      "priceNewAdult": 72990000
+    },
+    {
+      "name": "Tanzania – Serengeti và Ngorongoro",
+      "slug": "tanzania-serengeti-va-ngorongoro",
+      "category": "tour-chau-phi",
+      "avatar": "/assets/images/tours/tanzania-serengeti-va-ngorongoro.jpg",
+      "images": [
+        "/assets/images/tours/tanzania-serengeti-va-ngorongoro.jpg"
+      ],
+      "cities": [
+        "TP. Hồ Chí Minh"
+      ],
+      "position": 53,
+      "time": "9 ngày 8 đêm",
+      "vehicle": "Máy bay và ô tô",
+      "priceAdult": 95190000,
+      "priceNewAdult": 84990000
+    },
+    {
+      "name": "Nam Phi – Cape Town và bán đảo Cape",
+      "slug": "nam-phi-cape-town-va-ban-dao-cape",
+      "category": "tour-chau-phi",
+      "avatar": "/assets/images/tours/nam-phi-cape-town-va-ban-dao-cape.jpg",
+      "images": [
+        "/assets/images/tours/nam-phi-cape-town-va-ban-dao-cape.jpg"
+      ],
+      "cities": [
+        "TP. Hồ Chí Minh"
+      ],
+      "position": 54,
+      "time": "8 ngày 7 đêm",
+      "vehicle": "Máy bay và ô tô",
+      "priceAdult": 66070000,
+      "priceNewAdult": 58990000
+    },
+    {
+      "name": "Namibia – Sa mạc Namib và Swakopmund",
+      "slug": "namibia-sa-mac-namib-va-swakopmund",
+      "category": "tour-chau-phi",
+      "avatar": "/assets/images/tours/namibia-sa-mac-namib-va-swakopmund.jpg",
+      "images": [
+        "/assets/images/tours/namibia-sa-mac-namib-va-swakopmund.jpg"
+      ],
+      "cities": [
+        "TP. Hồ Chí Minh"
+      ],
+      "position": 55,
+      "time": "9 ngày 8 đêm",
+      "vehicle": "Máy bay và ô tô",
+      "priceAdult": 86230000,
+      "priceNewAdult": 76990000
+    },
+    {
+      "name": "Tunisia – Tunis, Carthage và Sidi Bou Said",
+      "slug": "tunisia-tunis-carthage-va-sidi-bou-said",
+      "category": "tour-chau-phi",
+      "avatar": "/assets/images/tours/tunisia-tunis-carthage-va-sidi-bou-said.jpg",
+      "images": [
+        "/assets/images/tours/tunisia-tunis-carthage-va-sidi-bou-said.jpg"
+      ],
+      "cities": [
+        "TP. Hồ Chí Minh"
+      ],
+      "position": 56,
+      "time": "7 ngày 6 đêm",
+      "vehicle": "Máy bay và ô tô",
+      "priceAdult": 51510000,
+      "priceNewAdult": 45990000
+    },
+    {
+      "name": "Mauritius – Port Louis và Chamarel",
+      "slug": "mauritius-port-louis-va-chamarel",
+      "category": "tour-chau-phi",
+      "avatar": "/assets/images/tours/mauritius-port-louis-va-chamarel.jpg",
+      "images": [
+        "/assets/images/tours/mauritius-port-louis-va-chamarel.jpg"
+      ],
+      "cities": [
+        "TP. Hồ Chí Minh"
+      ],
+      "position": 57,
+      "time": "7 ngày 6 đêm",
+      "vehicle": "Máy bay và ô tô",
+      "priceAdult": 48150000,
+      "priceNewAdult": 42990000
+    },
+    {
+      "name": "Hoa Kỳ – New York và Washington D.C.",
+      "slug": "hoa-ky-new-york-va-washington-dc",
+      "category": "tour-chau-my",
+      "avatar": "/assets/images/tours/hoa-ky-new-york-va-washington-dc.jpg",
+      "images": [
+        "/assets/images/tours/hoa-ky-new-york-va-washington-dc.jpg"
+      ],
+      "cities": [
+        "TP. Hồ Chí Minh"
+      ],
+      "position": 58,
+      "time": "9 ngày 8 đêm",
+      "vehicle": "Máy bay và ô tô",
+      "priceAdult": 81750000,
+      "priceNewAdult": 72990000
+    },
+    {
+      "name": "Hoa Kỳ – California và Grand Canyon",
+      "slug": "hoa-ky-california-va-grand-canyon",
+      "category": "tour-chau-my",
+      "avatar": "/assets/images/tours/hoa-ky-california-va-grand-canyon.jpg",
+      "images": [
+        "/assets/images/tours/hoa-ky-california-va-grand-canyon.jpg"
+      ],
+      "cities": [
+        "TP. Hồ Chí Minh"
+      ],
+      "position": 59,
+      "time": "10 ngày 9 đêm",
+      "vehicle": "Máy bay và ô tô",
+      "priceAdult": 89590000,
+      "priceNewAdult": 79990000
+    },
+    {
+      "name": "Canada – Toronto và thác Niagara",
+      "slug": "canada-toronto-va-thac-niagara",
+      "category": "tour-chau-my",
+      "avatar": "/assets/images/tours/canada-toronto-va-thac-niagara.jpg",
+      "images": [
+        "/assets/images/tours/canada-toronto-va-thac-niagara.jpg"
+      ],
+      "cities": [
+        "TP. Hồ Chí Minh"
+      ],
+      "position": 60,
+      "time": "8 ngày 7 đêm",
+      "vehicle": "Máy bay và ô tô",
+      "priceAdult": 77270000,
+      "priceNewAdult": 68990000
+    },
+    {
+      "name": "Mexico – Mexico City và Yucatán",
+      "slug": "mexico-mexico-city-va-yucatan",
+      "category": "tour-chau-my",
+      "avatar": "/assets/images/tours/mexico-mexico-city-va-yucatan.jpg",
+      "images": [
+        "/assets/images/tours/mexico-mexico-city-va-yucatan.jpg"
+      ],
+      "cities": [
+        "TP. Hồ Chí Minh"
+      ],
+      "position": 61,
+      "time": "9 ngày 8 đêm",
+      "vehicle": "Máy bay và ô tô",
+      "priceAdult": 78390000,
+      "priceNewAdult": 69990000
+    },
+    {
+      "name": "Brazil – Rio de Janeiro và thác Iguaçu",
+      "slug": "brazil-rio-de-janeiro-va-thac-iguacu",
+      "category": "tour-chau-my",
+      "avatar": "/assets/images/tours/brazil-rio-de-janeiro-va-thac-iguacu.jpg",
+      "images": [
+        "/assets/images/tours/brazil-rio-de-janeiro-va-thac-iguacu.jpg"
+      ],
+      "cities": [
+        "TP. Hồ Chí Minh"
+      ],
+      "position": 62,
+      "time": "10 ngày 9 đêm",
+      "vehicle": "Máy bay và ô tô",
+      "priceAdult": 98550000,
+      "priceNewAdult": 87990000
+    },
+    {
+      "name": "Peru – Cusco và Machu Picchu",
+      "slug": "peru-cusco-va-machu-picchu",
+      "category": "tour-chau-my",
+      "avatar": "/assets/images/tours/peru-cusco-va-machu-picchu.jpg",
+      "images": [
+        "/assets/images/tours/peru-cusco-va-machu-picchu.jpg"
+      ],
+      "cities": [
+        "TP. Hồ Chí Minh"
+      ],
+      "position": 63,
+      "time": "10 ngày 9 đêm",
+      "vehicle": "Máy bay và ô tô",
+      "priceAdult": 101910000,
+      "priceNewAdult": 90990000
+    },
+    {
+      "name": "Argentina – Buenos Aires và Patagonia",
+      "slug": "argentina-buenos-aires-va-patagonia",
+      "category": "tour-chau-my",
+      "avatar": "/assets/images/tours/argentina-buenos-aires-va-patagonia.jpg",
+      "images": [
+        "/assets/images/tours/argentina-buenos-aires-va-patagonia.jpg"
+      ],
+      "cities": [
+        "TP. Hồ Chí Minh"
+      ],
+      "position": 64,
+      "time": "11 ngày 10 đêm",
+      "vehicle": "Máy bay và ô tô",
+      "priceAdult": 108630000,
+      "priceNewAdult": 96990000
+    },
+    {
+      "name": "Chile – Santiago và sa mạc Atacama",
+      "slug": "chile-santiago-va-sa-mac-atacama",
+      "category": "tour-chau-my",
+      "avatar": "/assets/images/tours/chile-santiago-va-sa-mac-atacama.jpg",
+      "images": [
+        "/assets/images/tours/chile-santiago-va-sa-mac-atacama.jpg"
+      ],
+      "cities": [
+        "TP. Hồ Chí Minh"
+      ],
+      "position": 65,
+      "time": "10 ngày 9 đêm",
+      "vehicle": "Máy bay và ô tô",
+      "priceAdult": 104150000,
+      "priceNewAdult": 92990000
+    },
+    {
+      "name": "Sa Pa – Fansipan và bản Cát Cát",
+      "slug": "sa-pa-fansipan-va-ban-cat-cat",
+      "category": "tour-mien-bac",
+      "avatar": "/assets/images/tours/sa-pa-fansipan-va-ban-cat-cat.jpg",
+      "images": [
+        "/assets/images/tours/sa-pa-fansipan-va-ban-cat-cat.jpg"
+      ],
+      "cities": [
+        "Hà Nội"
+      ],
+      "position": 101,
+      "time": "3 ngày 2 đêm",
+      "vehicle": "Ô tô",
+      "priceAdult": 4140000,
+      "priceNewAdult": 3690000
+    },
+    {
+      "name": "Yên Bái – Ruộng bậc thang Mù Cang Chải",
+      "slug": "yen-bai-ruong-bac-thang-mu-cang-chai",
+      "category": "tour-mien-bac",
+      "avatar": "/assets/images/background-1.jpg",
+      "images": [
+        "/assets/images/background-1.jpg"
+      ],
+      "cities": [
+        "Hà Nội"
+      ],
+      "position": 105,
+      "time": "3 ngày 2 đêm",
+      "vehicle": "Ô tô",
+      "priceAdult": 3690000,
+      "priceNewAdult": 3290000
+    },
+    {
+      "name": "Hải Phòng – Cát Bà và vịnh Lan Hạ",
+      "slug": "hai-phong-cat-ba-va-vinh-lan-ha",
+      "category": "tour-mien-bac",
+      "avatar": "/assets/images/tours/hai-phong-cat-ba-va-vinh-lan-ha.jpg",
+      "images": [
+        "/assets/images/tours/hai-phong-cat-ba-va-vinh-lan-ha.jpg"
+      ],
+      "cities": [
+        "Hà Nội"
+      ],
+      "position": 106,
+      "time": "3 ngày 2 đêm",
+      "vehicle": "Ô tô",
+      "priceAdult": 4030000,
+      "priceNewAdult": 3590000
+    },
+    {
+      "name": "Hà Nội – Phố cổ và làng gốm Bát Tràng",
+      "slug": "ha-noi-pho-co-va-lang-gom-bat-trang",
+      "category": "tour-mien-bac",
+      "avatar": "/assets/images/tours/ha-noi-pho-co-va-lang-gom-bat-trang.jpg",
+      "images": [
+        "/assets/images/tours/ha-noi-pho-co-va-lang-gom-bat-trang.jpg",
+        "/assets/images/tours/ha-noi-pho-co-va-lang-gom-bat-trang-2.jpg"
+      ],
+      "cities": [
+        "Hà Nội"
+      ],
+      "position": 107,
+      "time": "2 ngày 1 đêm",
+      "vehicle": "Ô tô",
+      "priceAdult": 2010000,
+      "priceNewAdult": 1790000
+    },
+    {
+      "name": "Đà Nẵng – Hội An và Bà Nà",
+      "slug": "da-nang-hoi-an-va-ba-na",
+      "category": "tour-mien-trung",
+      "avatar": "/assets/images/banner-16.jpg",
+      "images": [
+        "/assets/images/banner-16.jpg",
+        "/assets/images/banners/hoi-an-lanterns.jpg"
+      ],
+      "cities": [
+        "Đà Nẵng"
+      ],
+      "position": 108,
+      "time": "4 ngày 3 đêm",
+      "vehicle": "Ô tô",
+      "priceAdult": 6040000,
+      "priceNewAdult": 5390000
+    },
+    {
+      "name": "Singapore – Marina Bay và Sentosa",
+      "slug": "singapore-marina-bay-va-sentosa",
+      "category": "tour-chau-a",
+      "avatar": "/assets/images/product-4.jpg",
+      "images": [
+        "/assets/images/product-4.jpg",
+        "/assets/images/tours/singapore-marina-bay-va-sentosa.jpg",
+        "/assets/images/tours/singapore-marina-bay-va-sentosa-2.jpg"
+      ],
+      "cities": [
+        "TP. Hồ Chí Minh"
+      ],
+      "position": 127,
+      "time": "4 ngày 3 đêm",
+      "vehicle": "Máy bay và ô tô",
+      "priceAdult": 15670000,
+      "priceNewAdult": 13990000
+    },
+    {
+      "name": "Pháp – Paris và Versailles",
+      "slug": "phap-paris-va-versailles",
+      "category": "tour-chau-au",
+      "avatar": "/assets/images/product-3.jpg",
+      "images": [
+        "/assets/images/product-3.jpg"
+      ],
+      "cities": [
+        "Hà Nội"
+      ],
+      "position": 132,
+      "time": "7 ngày 6 đêm",
+      "vehicle": "Máy bay và ô tô",
+      "priceAdult": 60470000,
+      "priceNewAdult": 53990000
+    },
+    {
+      "name": "Ý – Rome, Florence và Venice",
+      "slug": "y-rome-florence-va-venice",
+      "category": "tour-chau-au",
+      "avatar": "/assets/images/tours/y-rome-florence-va-venice.jpg",
+      "images": [
+        "/assets/images/tours/y-rome-florence-va-venice.jpg",
+        "/assets/images/tours/y-rome-florence-va-venice-2.jpg"
+      ],
+      "cities": [
+        "Hà Nội"
+      ],
+      "position": 133,
+      "time": "8 ngày 7 đêm",
+      "vehicle": "Máy bay và ô tô",
+      "priceAdult": 66070000,
+      "priceNewAdult": 58990000
+    }
+  ]
+}

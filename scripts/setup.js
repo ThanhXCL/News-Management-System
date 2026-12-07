@@ -6,10 +6,11 @@ const Category = require("../models/category.model");
 const Tour = require("../models/tour.model");
 const City = require("../models/city.model");
 const Setting = require("../models/setting-website-info.model");
-require("../models/order.model");
+const seedDemo = require("./seed-demo");
 require("../models/account-admin.model");
 require("../models/role.model");
 require("../models/contact.model");
+require("../models/contact-request.model");
 
 const intro = "Dữ liệu mẫu để trải nghiệm tìm kiếm và đặt tour.";
 const categories = [
@@ -28,6 +29,11 @@ async function setup() {
   await Promise.all(Object.values(connection.models).map(model => model.init()));
   if (process.argv.includes("--empty")) {
     console.log("Đã khởi tạo MongoDB: " + connection.name);
+    return;
+  }
+  if (process.argv.includes("--demo")) {
+    await seedDemo();
+    console.log("Đã khởi tạo catalog và dữ liệu vận hành mẫu: " + connection.name);
     return;
   }
   const savedCities = [];
