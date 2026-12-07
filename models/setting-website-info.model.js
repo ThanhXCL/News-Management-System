@@ -8,6 +8,7 @@ const schema = new mongoose.Schema(
     address: String,
     logo: String,
     favicon: String,
+    featuredOfferEndsAt: Date,
     categoryIdSection4: String,
     categoryIdSection6: String,
   }

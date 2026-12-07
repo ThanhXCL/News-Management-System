@@ -1,15 +1,51 @@
 const Order = require("../../models/order.model");
 const momo = require("../../helpers/momo.helper");
 
+const { displayDate } = require("../../helpers/operations.helper");
+const { activeHoldFilter, unpaidHoldEnded } = require("../../helpers/order-hold.helper");
+const { recordGatewayPayment } = require("../../helpers/gateway-payment.helper");
 const { receiptPath } = require("../../helpers/payment-method.helper");
+
+function allowMock(req) {
+  return momo.mockEnabled() && ["localhost", "127.0.0.1", "[::1]"].includes(req.hostname);
+}
+
+function findByToken(token, extra = {}) {
+  if (typeof token !== "string" || !/^[0-9a-f]{48}$/.test(token)) return null;
+  return Order.findOne({ momoReturnToken: token, paymentMethod: "momo", deleted: false, ...extra });
+}
+
+function holdsEnded(order) {
+  return order.status === "cancel" || unpaidHoldEnded(order);
+}
+
+module.exports.mockResult = async (req, res) => {
+  if (!allowMock(req)) return res.sendStatus(404);
+  const { token, result } = req.body || {};
+  if (!["success", "failure"].includes(result)) return res.sendStatus(400);
+  const order = await findByToken(token, { momoMode: "mock" });
+  if (!order) return res.sendStatus(404);
+  if (!holdsEnded(order) && order.paymentStatus === "unpaid") {
+    const update = result === "success"
+      ? { paymentStatus: "paid", momoTransId: "mock-" + order.id, momoResultCode: 0, paidAt: new Date() }
+      : { momoResultCode: 1006 };
+    await Order.updateOne({ _id: order.id, deleted: false, status: { $ne: "cancel" },
+      paymentStatus: "unpaid", ...activeHoldFilter() }, { $set: update });
+  }
+  return res.redirect(303, receiptPath(order));
+};
 
 module.exports.start = async (req, res) => {
   res.set("Cache-Control", "no-store");
   const { token } = req.query;
-  if (typeof token !== "string" || !/^[0-9a-f]{48}$/.test(token)) return res.redirect("/");
-  const order = await Order.findOne({ momoReturnToken: token, paymentMethod: "momo", deleted: false });
+  const order = await findByToken(token);
   if (!order) return res.redirect("/");
-  if (order.paymentStatus === "paid" || order.status === "cancel") return res.redirect(receiptPath(order));
+  if (order.paymentStatus === "paid" || holdsEnded(order)) return res.redirect(receiptPath(order));
+  if (order.momoMode === "mock") {
+    if (!allowMock(req)) return res.sendStatus(404);
+    return res.render("client/pages/momo-mock", { pageTitle: "Ví MoMo giả lập", order,
+      deadline: displayDate(order.holdExpiresAt), receipt: receiptPath(order) });
+  }
 
   const config = momo.configuration();
   if (!config) return res.redirect(receiptPath(order, { momo: "unavailable" }));
@@ -45,17 +81,14 @@ module.exports.ipn = async (req, res) => {
   }
   const filter = {
     _id: data.orderId.slice(5), paymentMethod: "momo",
-    total: data.amount, deleted: false, code: data.orderInfo.replace(/^Thanh toán đơn /, ""),
+    total: data.amount, deleted: false, momoMode: { $ne: "mock" }, code: data.orderInfo.replace(/^Thanh toán đơn /, ""),
   };
   const order = await Order.findOne(filter);
   if (!order || data.orderInfo !== "Thanh toán đơn " + order.code) return res.sendStatus(400);
   if (data.resultCode === 0 && data.transId <= 0) return res.sendStatus(400);
   if (data.resultCode === 0) {
     if (order.momoTransId && order.momoTransId !== String(data.transId)) return res.sendStatus(409);
-    await Order.updateOne(
-      { ...filter, paymentStatus: "unpaid" },
-      { $set: { paymentStatus: "paid", momoTransId: String(data.transId), paidAt: new Date(), momoResultCode: 0 } }
-    );
+    await recordGatewayPayment(order, { momoTransId: String(data.transId), momoResultCode: 0 });
   } else if (data.resultCode !== 0) {
     await Order.updateOne({ ...filter, paymentStatus: "unpaid" }, { $set: { momoResultCode: data.resultCode } });
   }

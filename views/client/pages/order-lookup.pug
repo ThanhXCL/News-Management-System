@@ -1,0 +1,20 @@
+extends ../layouts/default.pug
+
+block main
+  .container
+    .section-11.order-receipt
+      .inner-wrap
+        header.receipt-header
+          div
+            h1 Tra cứu đơn đặt tour
+            p Nhập mã đơn và số điện thoại đã dùng khi đặt.
+        if message
+          p.receipt-note(role="alert")= message
+        form.lookup-form(method="post" action="/order/lookup")
+          label
+            span Mã đơn
+            input(name="code" value=code placeholder="OD…" maxlength="26" required)
+          label
+            span Số điện thoại
+            input(type="tel" name="phone" autocomplete="tel" maxlength="20" required)
+          button.guide-action(type="submit") Tra cứu

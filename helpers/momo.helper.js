@@ -6,8 +6,14 @@ const createFields = ["accessKey", "amount", "extraData", "ipnUrl", "orderId", "
 const notificationFields = ["accessKey", "amount", "extraData", "message", "orderId", "orderInfo",
   "orderType", "partnerCode", "payType", "requestId", "responseTime", "resultCode", "transId"];
 
+function mockEnabled() {
+  return process.env.MOMO_ENV === "mock" && process.env.NODE_ENV !== "production" &&
+    ["localhost", "127.0.0.1", "::1"].includes(process.env.HOST || "127.0.0.1");
+}
+
 function configuration() {
   const { MOMO_PARTNER_CODE, MOMO_ACCESS_KEY, MOMO_SECRET_KEY, MOMO_ENV, WEBSITE_DOMAIN, MOMO_IPN_URL } = process.env;
+  if (MOMO_ENV === "mock") return null;
   if (!MOMO_PARTNER_CODE || !MOMO_ACCESS_KEY || !MOMO_SECRET_KEY || !WEBSITE_DOMAIN) return null;
 
   try {
@@ -83,4 +89,4 @@ function validAmount(amount) {
   return Number.isSafeInteger(amount) && amount >= 1000 && amount <= 50000000;
 }
 
-module.exports = { configuration, create, verify, transactionId, validAmount };
+module.exports = { mockEnabled, configuration, create, verify, transactionId, validAmount };

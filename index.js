@@ -4,6 +4,7 @@ require("dotenv").config({ path: path.join(__dirname, ".env"), quiet: true });
 
 const cookieParser = require("cookie-parser");
 const database = require("./config/database.config");
+const { reconcileOrderHolds } = require("./helpers/order-hold.helper");
 const adminRoutes = require("./routes/admin/index.route");
 const clientRoutes = require("./routes/client/index.route");
 const { pathAdmin } = require("./config/variable.config");
@@ -12,6 +13,7 @@ const app = express();
 app.set("views", path.join(__dirname, "views"));
 app.set("view engine", "pug");
 app.locals.pathAdmin = pathAdmin;
+app.locals.systemName = "Hệ thống quản lý và điều hành tour du lịch";
 app.locals.safeRichText = require("./helpers/rich-text.helper");
 app.locals.tinyMceScript = process.env.TINYMCE_API_KEY
   ? "https://cdn.tiny.cloud/1/" + encodeURIComponent(process.env.TINYMCE_API_KEY) + "/tinymce/8/tinymce.min.js"
@@ -48,9 +50,25 @@ async function start() {
   const connection = await database.connect();
   await Promise.all(Object.values(connection.models).map(model => model.init()));
   const port = Number(process.env.PORT || 3000);
-  return app.listen(port, process.env.HOST || "127.0.0.1", () => {
+  let sweeping = false;
+  async function sweep() {
+    if (sweeping) return;
+    sweeping = true;
+    try {
+      await reconcileOrderHolds();
+    } catch (error) {
+      console.error("Đối soát giữ chỗ:", error.name);
+    } finally {
+      sweeping = false;
+    }
+  }
+  await sweep();
+  const timer = setInterval(sweep, 30_000).unref();
+  const server = app.listen(port, process.env.HOST || "127.0.0.1", () => {
     console.log("Website đang chạy ở cổng " + port);
   });
+  server.once("close", () => clearInterval(timer));
+  return server;
 }
 
 if (require.main === module) {

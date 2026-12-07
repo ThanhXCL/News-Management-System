@@ -1,6 +1,8 @@
+const { isObjectIdOrHexString } = require("mongoose");
 const Order = require("../../models/order.model");
 const City = require("../../models/city.model");
-const { paymentMethodList, paymentStatusList, statusList } = require("../../config/variable.config");
+const Departure = require("../../models/departure.model");
+const { paymentMethodList, statusList } = require("../../config/variable.config");
 const moment = require("moment");
 const axios = require('axios').default;
 const CryptoJS = require("crypto-js");
@@ -8,11 +10,14 @@ const { availableMethods, receiptPath } = require("../../helpers/payment-method.
 const { createHmac, timingSafeEqual, randomInt } = require("node:crypto");
 
 const { placeOrder, CheckoutError } = require("../../helpers/checkout.helper");
-const { configuration: momoConfig } = require("../../helpers/momo.helper");
+const { configuration: momoConfig, mockEnabled } = require("../../helpers/momo.helper");
+const { unpaidHoldEnded } = require("../../helpers/order-hold.helper");
+const { recordGatewayPayment } = require("../../helpers/gateway-payment.helper");
+const { paidBalance, displayDate, paymentLabel } = require("../../helpers/operations.helper");
 
 module.exports.createPost = async (req, res) => {
   try {
-    const order = await placeOrder(req.body);
+    const order = await placeOrder(req.body, req.settingWebsiteInfo);
     res.json({
       code: "success",
       message: "Đặt tour thành công.",
@@ -24,6 +29,7 @@ module.exports.createPost = async (req, res) => {
     if (!(error instanceof CheckoutError)) console.error("Checkout:", error.name);
     res.status(error instanceof CheckoutError ? 400 : 500).json({
       code: "error",
+      reason: error instanceof CheckoutError ? error.reason : undefined,
       message: error instanceof CheckoutError ? error.message : "Chưa thể đặt tour. Vui lòng thử lại."
     });
   }
@@ -31,56 +37,63 @@ module.exports.createPost = async (req, res) => {
 
 function validLookup(code, phone) {
   return typeof code === "string" && /^OD[0-9A-F]{1,24}$/i.test(code) &&
-    typeof phone === "string" && /^[+0-9]{8,15}$/.test(phone);
+    typeof phone === "string" && /^\+?\d{8,15}$/.test(phone);
 }
+
+module.exports.renderReceipt = async (req, res, orderDetail, fromLookup = false) => {
+  orderDetail.paymentMethodName = paymentMethodList.find(item => item.value == orderDetail.paymentMethod)?.label || "—";
+  orderDetail.paymentStatusName = paymentLabel(orderDetail);
+  orderDetail.statusName = statusList.find(item => item.value === orderDetail.status)?.label || "—";
+
+  orderDetail.createdAtFormat = displayDate(orderDetail.createdAt);
+
+  const items = orderDetail.items || [];
+  const departureIds = items.map(item => item.departureId).filter(isObjectIdOrHexString);
+  const cityIds = items.map(item => item.locationFrom).filter(isObjectIdOrHexString);
+  const [departures, cities] = await Promise.all([
+    Departure.find({ _id: { $in: departureIds } }).select("pickupNote").lean(),
+    City.find({ _id: { $in: cityIds } }).select("name").lean(),
+  ]);
+  const pickupNotes = new Map(departures.map(departure => [String(departure._id), departure.pickupNote]));
+  const cityNames = new Map(cities.map(city => [String(city._id), city.name]));
+  for (const item of items) {
+    item.pickupNote = pickupNotes.get(String(item.departureId)) ?? item.pickupNote;
+    item.departureDateFormat = displayDate(item.departureDate);
+    item.cityName = cityNames.get(String(item.locationFrom)) || "—";
+  }
+
+  const expired = Boolean(orderDetail.expiredAt || unpaidHoldEnded(orderDetail));
+  const { BANK_NAME, BANK_ACCOUNT_NAME, BANK_ACCOUNT_NUMBER } = process.env;
+  res.set("Cache-Control", "no-store");
+  res.render("client/pages/order-success", {
+    pageTitle: fromLookup ? "Tra cứu đơn đặt tour" : "Đơn đặt tour",
+    refreshUrl: validLookup(orderDetail.code, orderDetail.phone) ? receiptPath(orderDetail) : null,
+    payment: paidBalance(orderDetail),
+    orderDetail: orderDetail,
+    expired,
+    holdDeadlineLabel: displayDate(orderDetail.holdExpiresAt),
+    bank: orderDetail.paymentMethod === "bank" && availableMethods().bank
+      ? { name: BANK_NAME, accountName: BANK_ACCOUNT_NAME, accountNumber: BANK_ACCOUNT_NUMBER } : null,
+    momoPending: !expired && orderDetail.paymentMethod === "momo" && orderDetail.paymentStatus !== "paid" && orderDetail.status !== "cancel",
+    momoAvailable: orderDetail.momoMode === "mock" ? mockEnabled() : Boolean(momoConfig()),
+    momoUnavailable: req.query.momo === "unavailable",
+    paymentUnavailable: req.query.payment === "unavailable",
+  });
+};
 
 module.exports.success = async (req, res) => {
-  try {
-    const { orderCode, phone } = req.query;
-
-    if (!validLookup(orderCode, phone)) {
-      res.redirect("/");
-      return;
-    }
-
-    const orderDetail = await Order.findOne({
-      code: orderCode,
-      phone: phone,
-      deleted: false
-    })
-
-    if (!orderDetail) {
-      res.redirect("/");
-      return;
-    }
-
-    orderDetail.paymentMethodName = paymentMethodList.find(item => item.value == orderDetail.paymentMethod)?.label || "—";
-    orderDetail.paymentStatusName = paymentStatusList.find(item => item.value == orderDetail.paymentStatus)?.label || "—";
-    orderDetail.statusName = statusList.find(item => item.value == orderDetail.status)?.label || "—";
-
-    orderDetail.createdAtFormat = moment(orderDetail.createdAt).format("HH:mm - DD/MM/YYYY");
-
-    for (const item of orderDetail.items) {
-      item.departureDateFormat = item.departureDate ? moment(item.departureDate).format("DD/MM/YYYY") : "—";
-      const city = await City.findOne({
-        _id: item.locationFrom
-      })
-      item.cityName = city?.name || "—";
-    }
-
-    res.set("Cache-Control", "no-store");
-    res.render("client/pages/order-success", {
-      pageTitle: "Đặt hàng thành công",
-      orderDetail: orderDetail,
-      momoPending: orderDetail.paymentMethod === "momo" && orderDetail.paymentStatus !== "paid" && orderDetail.status !== "cancel",
-      momoAvailable: Boolean(momoConfig()),
-      momoUnavailable: req.query.momo === "unavailable",
-      paymentUnavailable: req.query.payment === "unavailable",
+  const { orderCode, phone } = req.query;
+  const order = validLookup(orderCode, phone) && await Order.findOne({
+    code: orderCode.toUpperCase(), phone, deleted: false,
+  });
+  if (!order) {
+    return res.status(404).set("Cache-Control", "no-store").render("client/pages/order-lookup", {
+      pageTitle: "Tra cứu đơn đặt tour",
+      message: "Không mở được đơn từ đường dẫn này. Nhập lại mã đơn và số điện thoại để tra cứu.",
     });
-  } catch (error) {
-    res.redirect("/");
   }
-}
+  return module.exports.renderReceipt(req, res, order);
+};
 
 module.exports.paymentZaloPay = async (req, res) => {
   if (!availableMethods().zalopay) return res.redirect("/cart");
@@ -98,7 +111,7 @@ module.exports.paymentZaloPay = async (req, res) => {
       deleted: false
     })
 
-    if (!orderDetail || orderDetail.paymentMethod !== "zalopay" || orderDetail.paymentStatus === "paid" || orderDetail.status === "cancel") {
+    if (!orderDetail || orderDetail.paymentMethod !== "zalopay" || orderDetail.paymentStatus === "paid" || orderDetail.status === "cancel" || unpaidHoldEnded(orderDetail)) {
       res.redirect("/");
       return;
     }
@@ -157,13 +170,16 @@ module.exports.paymentZaloPayResultPost = async (req, res) => {
     }
     const payment = JSON.parse(data);
     const [code, phone] = String(payment.app_user || "").split("-");
-    if (!validLookup(code, phone) || String(payment.app_id) !== String(process.env.ZALOPAY_APPID)) {
+    if (!validLookup(code, phone) || !/^\d+$/.test(String(payment.zp_trans_id)) || String(payment.app_id) !== String(process.env.ZALOPAY_APPID)) {
       return res.json({ return_code: -1, return_message: "Invalid order" });
     }
     const matching = { code, phone, paymentMethod: "zalopay", total: payment.amount, deleted: false };
     const order = await Order.findOne(matching);
     if (!order) return res.json({ return_code: -1, return_message: "Order not found" });
-    await Order.updateOne({ ...matching, paymentStatus: "unpaid" }, { $set: { paymentStatus: "paid", paidAt: new Date() } });
+    if (order.gatewayTransId && order.gatewayTransId !== String(payment.zp_trans_id)) {
+      return res.json({ return_code: -1, return_message: "Transaction mismatch" });
+    }
+    await recordGatewayPayment(order, { gatewayTransId: String(payment.zp_trans_id) });
     return res.json({ return_code: 1, return_message: "Success" });
   } catch {
     return res.json({ return_code: 0, return_message: "Please retry" });
@@ -191,7 +207,7 @@ module.exports.paymentVNPay = async (req, res) => {
       deleted: false
     })
 
-    if (!orderDetail || orderDetail.paymentMethod !== "vnpay" || orderDetail.paymentStatus === "paid" || orderDetail.status === "cancel") {
+    if (!orderDetail || orderDetail.paymentMethod !== "vnpay" || orderDetail.paymentStatus === "paid" || orderDetail.status === "cancel" || unpaidHoldEnded(orderDetail)) {
       res.redirect("/");
       return;
     }
@@ -239,28 +255,48 @@ module.exports.paymentVNPay = async (req, res) => {
   }
 }
 
-module.exports.paymentVNPayResult = async (req, res) => {
+function verifyVNPay(query) {
   const secret = process.env.VNPAY_SECRET;
-  if (!secret) return res.redirect("/");
+  if (!secret) return null;
+  const { vnp_SecureHash, vnp_SecureHashType, ...params } = query;
+  if (Object.values(params).some(value => typeof value !== "string")) return null;
+  const signed = createHmac("sha512", secret).update(encodeGatewayParams(params)).digest("hex");
+  return equalSignature(vnp_SecureHash, signed) && params.vnp_TmnCode === process.env.VNPAY_TMNCODE ? params : null;
+}
+
+async function findVNPayOrder(params) {
+  const [code, phone] = String(params.vnp_TxnRef || "").split("-");
+  return validLookup(code, phone) ? Order.findOne({ code, phone, paymentMethod: "vnpay", deleted: false }) : null;
+}
+
+function vnPaySuccessful(params) {
+  return params.vnp_ResponseCode === "00" && params.vnp_TransactionStatus === "00";
+}
+
+module.exports.paymentVNPayResult = async (req, res) => {
+  const params = verifyVNPay(req.query);
+  if (!params) return res.redirect("/");
+  const order = await findVNPayOrder(params);
+  if (!order) return res.redirect("/");
+  return res.redirect(receiptPath(order, vnPaySuccessful(params) ? {} : { payment: "unavailable" }));
+};
+
+module.exports.paymentVNPayIpn = async (req, res) => {
+  const reply = (RspCode, Message) => res.json({ RspCode, Message });
   try {
-    const { vnp_SecureHash, vnp_SecureHashType, ...params } = req.query;
-    if (Object.values(params).some(value => typeof value !== "string")) return res.redirect("/");
-    const query = encodeGatewayParams(params);
-    const signed = createHmac("sha512", secret).update(query).digest("hex");
-    if (!equalSignature(vnp_SecureHash, signed) || params.vnp_TmnCode !== process.env.VNPAY_TMNCODE) return res.redirect("/");
-    const [code, phone] = String(params.vnp_TxnRef || "").split("-");
-    if (!validLookup(code, phone)) return res.redirect("/");
-    const order = await Order.findOne({
-      code, phone, paymentMethod: "vnpay", total: Number(params.vnp_Amount) / 100, deleted: false,
-    });
-    if (!order) return res.redirect("/");
-    const paid = params.vnp_ResponseCode === "00" && params.vnp_TransactionStatus === "00";
-    if (paid) {
-      await Order.updateOne({ _id: order.id, paymentStatus: "unpaid" }, { $set: { paymentStatus: "paid", paidAt: new Date() } });
+    const params = verifyVNPay(req.query);
+    if (!params) return reply("97", "Invalid signature");
+    const order = await findVNPayOrder(params);
+    if (!order) return reply("01", "Order not found");
+    if (Number(params.vnp_Amount) !== order.total * 100) return reply("04", "Invalid amount");
+    if (order.paymentStatus === "paid") return reply("02", "Order already confirmed");
+    if (vnPaySuccessful(params)) {
+      if (!/^\d+$/.test(params.vnp_TransactionNo || "")) return reply("99", "Invalid transaction");
+      await recordGatewayPayment(order, { gatewayTransId: params.vnp_TransactionNo });
     }
-    return res.redirect(receiptPath(order, paid ? {} : { payment: "unavailable" }));
+    return reply("00", "Confirm success");
   } catch {
-    return res.redirect("/");
+    return reply("99", "Unknown error");
   }
 };
 

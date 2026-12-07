@@ -8,11 +8,23 @@ const schema = new mongoose.Schema(
     checkoutHash: String,
     inventoryReserved: Boolean,
     inventoryReleasedAt: Date,
+    holdExpiresAt: Date,
+    expiredAt: Date,
+    reservationState: String,
+    reservationDeadline: Date,
+    reservationPurgeAt: { type: Date, expires: 0 },
+    momoMode: String,
+    latePayment: Boolean,
     momoReturnToken: { type: String, sparse: true, index: true },
     momoPayUrl: String,
     momoTransId: String,
+    gatewayTransId: String,
     momoResultCode: Number,
     paidAt: Date,
+    paidAmount: Number,
+    paymentOpening: { amount: Number, at: Date },
+    paymentEntries: { type: Array, default: undefined },
+    operations: { type: Array, default: undefined },
     fullName: String,
     phone: String,
     note: String,
@@ -35,6 +47,11 @@ const schema = new mongoose.Schema(
     timestamps: true //Tự động tạo ra 2 trường createdAt và updatedAt 
   }
 );
+
+schema.index({ "items.departureId": 1 });
+schema.index({ status: 1, paymentStatus: 1, holdExpiresAt: 1 });
+schema.index({ reservationState: 1, reservationDeadline: 1 });
+schema.index({ code: 1, phone: 1 });
 
 const Order = mongoose.model('Order', schema, "orders");
 

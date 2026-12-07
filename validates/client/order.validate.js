@@ -4,8 +4,9 @@ const { paymentMethodList } = require("../../config/variable.config");
 
 const quantity = Joi.number().integer().min(0).max(100).default(0);
 const item = Joi.object({
-  tourId: objectId.required().label("tour"),
-  locationFrom: objectId.allow("").default("").label("điểm khởi hành"),
+  tourId: objectId.lowercase().required().label("tour"),
+  departureId: objectId.lowercase().label("đợt khởi hành"),
+  locationFrom: objectId.lowercase().allow("").default("").label("điểm khởi hành"),
   quantityAdult: quantity.label("số người lớn"),
   quantityChildren: quantity.label("số trẻ em"),
   quantityBaby: quantity.label("số em bé"),
@@ -17,7 +18,8 @@ const checkout = Joi.object({
   phone: phone.required().label("số điện thoại"),
   note: note.default("").label("ghi chú"),
   paymentMethod: Joi.string().valid(...paymentMethodList.map(item => item.value)).required().label("phương thức thanh toán"),
-  items: Joi.array().min(1).max(20).unique("tourId").items(item).required().label("danh sách tour"),
+  items: Joi.array().min(1).max(20).unique((a, b) => a.tourId === b.tourId && a.departureId === b.departureId).items(item).required().label("danh sách tour"),
+  expectedTotal: Joi.number().integer().min(0).max(Number.MAX_SAFE_INTEGER),
   checkoutId: Joi.string().guid({ version: "uuidv4" }).label("mã yêu cầu đặt tour"),
 }).required();
 module.exports.checkout = validate(checkout, { stripUnknown: { objects: true } });

@@ -1,4 +1,4 @@
-const { configuration: momoConfiguration } = require("./momo.helper");
+const { mockEnabled, configuration: momoConfiguration } = require("./momo.helper");
 
 const onlineMethods = new Set(["momo", "vnpay", "zalopay"]);
 
@@ -13,7 +13,7 @@ function availableMethods() {
   };
   return {
     money: true,
-    momo: Boolean(momoConfiguration()),
+    momo: mockEnabled() || Boolean(momoConfiguration()),
     zalopay: Boolean(https(WEBSITE_DOMAIN) && ZALOPAY_APPID && ZALOPAY_KEY1 && ZALOPAY_KEY2 && https(ZALOPAY_DOMAIN)),
     vnpay: Boolean(https(WEBSITE_DOMAIN) && VNPAY_TMNCODE && VNPAY_SECRET && https(VNPAY_URL)),
     bank: Boolean(BANK_NAME && BANK_ACCOUNT_NAME && BANK_ACCOUNT_NUMBER),

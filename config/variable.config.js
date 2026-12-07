@@ -78,30 +78,16 @@ module.exports.paymentMethodList = [
 ]
 
 module.exports.paymentStatusList = [
-  {
-    label: "Chưa thanh toán",
-    value: "unpaid"
-  },
-  {
-    label: "Đã thanh toán",
-    value: "paid"
-  },
-]
-
-module.exports.paymentStatusList = [
-  {
-    label: "Chưa thanh toán",
-    value: "unpaid"
-  },
-  {
-    label: "Đã thanh toán",
-    value: "paid"
-  },
-]
+  { label: "Chưa thanh toán", value: "unpaid" },
+  { label: "Đã cọc / thu một phần", value: "partial" },
+  { label: "Đã thanh toán", value: "paid" },
+];
 
 module.exports.statusList = [
+  { label: "Đã xác nhận", value: "confirmed", color: "blue" },
+  { label: "Đang thực hiện", value: "in_progress", color: "blue" },
   {
-    label: "Khởi tạo",
+    label: "Chờ xác nhận",
     value: "initial",
     color: "orange"
   },
@@ -116,3 +102,9 @@ module.exports.statusList = [
     color: "red"
   },
 ]
+module.exports.contactTopics = {
+  booking: "Tư vấn và đặt tour",
+  existing: "Hỗ trợ đơn đã đặt",
+  payment: "Thanh toán và hoàn tiền",
+  other: "Nội dung khác",
+};
