@@ -1,0 +1,118 @@
+extends ../layouts/default.pug
+
+block main
+    - const orderUrl = "/" + pathAdmin + "/order"
+    - const money = value => Number.isFinite(value) ? value.toLocaleString("vi-VN") + " đ" : "—"
+    header.dashboard-head.order-detail-head
+        div
+            a.dashboard-link(href=orderUrl + "/list")
+                i.fa-solid.fa-arrow-left(aria-hidden="true")
+                |  Danh sách đơn hàng
+            h1.box-title Đơn hàng #{order.code}
+            p.dashboard-description Đặt lúc #{displayDate(order.createdAt)}
+        .order-detail-actions
+            span(class="badge badge-" + order.statusInfo.color)= order.statusInfo.label
+            if permissions.includes("order-edit")
+                a.admin-primary-action(href=orderUrl + "/edit/" + order.id)
+                    i.fa-regular.fa-pen-to-square(aria-hidden="true")
+                    | Cập nhật đơn
+
+    if order.expiredAt
+        p.form-note Đơn đã hết hạn giữ chỗ lúc #{displayDate(order.expiredAt)}.
+    else if order.holdExpiresAt && order.status === "initial" && order.paymentStatus === "unpaid"
+        p.form-note Giữ chỗ đến #{displayDate(order.holdExpiresAt)}.
+    if order.latePayment && payment.paid > 0
+        p.operations-error Khoản thanh toán đến sau khi đơn đã hủy hoặc hết hạn. Cần đối soát và hoàn tiền cho khách.
+
+    .order-detail-summary
+        section.dashboard-panel(aria-labelledby="order-customer")
+            h2.inner-title#order-customer Khách đặt tour
+            dl.order-detail-fields
+                div
+                    dt Họ tên
+                    dd= order.fullName || "—"
+                div
+                    dt Số điện thoại
+                    dd= order.phone || "—"
+                if order.note
+                    div
+                        dt Ghi chú
+                        dd.order-detail-note= order.note
+        section.dashboard-panel(aria-labelledby="order-payment")
+            h2.inner-title#order-payment Thanh toán
+            dl.order-detail-fields
+                div
+                    dt Phương thức
+                    dd= order.paymentMethodName + (order.momoMode === "mock" ? " (giả lập)" : "")
+                div
+                    dt Trạng thái
+                    dd= order.paymentStatusName
+                div
+                    dt Tổng tiền
+                    dd.order-detail-amount= money(order.total)
+                if order.discount
+                    div
+                        dt Giảm giá
+                        dd= money(order.discount)
+                div
+                    dt Đã thu ròng
+                    dd= money(payment.paid)
+                div
+                    dt Còn phải thu
+                    dd= money(payment.balance)
+                if order.momoTransId || order.gatewayTransId
+                    div
+                        dt Mã giao dịch
+                        dd= order.momoTransId || order.gatewayTransId
+
+    section.dashboard-panel(aria-labelledby="order-tours")
+        h2.inner-title#order-tours Tour đã đặt (#{order.items.length})
+        if order.items.length
+            ul.order-detail-list
+                each item in order.items
+                    li.order-detail-tour
+                        if item.avatar
+                            img(src=item.avatar alt="" loading="lazy")
+                        div
+                            h3= item.name || "Tour"
+                            p Khởi hành #{item.departureDateFormat} · #{item.cityName}
+                            if item.pickupNote
+                                p.order-detail-note= item.pickupNote
+                            ul.order-detail-passengers
+                                each group in passengerGroups
+                                    if item["quantity" + group.key]
+                                        li #{group.label}: #{item["quantity" + group.key]} × #{money(item["priceNew" + group.key])}
+                            if item.guestNames && item.guestNames.length
+                                p Hành khách: #{item.guestNames.join(", ")}
+        else
+            p.dashboard-description Đơn này chưa có tour.
+
+    section.dashboard-panel(aria-labelledby="order-ledger")
+        h2.inner-title#order-ledger Sổ thu và hoàn tiền
+        if entries.length
+            ul.order-detail-list
+                each entry in entries
+                    li.order-detail-event
+                        div
+                            strong= entry.kind === "refund" ? "Hoàn tiền" : "Thu tiền"
+                            if entry.reference
+                                p.order-detail-note= entry.reference
+                        div
+                            strong.order-detail-amount= money(entry.amount)
+                            p.dashboard-description= displayDate(entry.at)
+        else
+            p.dashboard-description Chưa có khoản thu hoặc hoàn trong sổ.
+        if order.paymentOpening && order.paymentOpening.amount
+            p.dashboard-description Số dư trước khi mở sổ #{money(order.paymentOpening.amount)} · #{displayDate(order.paymentOpening.at)}
+
+    if operations.length
+        section.dashboard-panel(aria-labelledby="order-history")
+            h2.inner-title#order-history Lịch sử xử lý
+            ul.order-detail-list
+                each entry in operations
+                    li.order-detail-event
+                        div
+                            strong= entry.action
+                            if entry.detail
+                                p.order-detail-note= entry.detail
+                        p.dashboard-description #{entry.actorName} · #{displayDate(entry.at)}

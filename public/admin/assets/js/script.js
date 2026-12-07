@@ -170,7 +170,7 @@ if (revenueChart) {
           interaction: { mode: "index", intersect: false },
           scales: {
             x: { ticks: { maxRotation: 0, maxTicksLimit: 9 } },
-            y: { ticks: { maxTicksLimit: 6 }, beginAtZero: true, min: 0 },
+            y: { ticks: { maxTicksLimit: 6 }, beginAtZero: true },
           },
         },
       });
@@ -186,8 +186,24 @@ if (revenueChart) {
     }
   }
 
-  monthControl.addEventListener("change", drawRevenueChart);
-  yearControl.addEventListener("change", drawRevenueChart);
+  const reportKey = "admin-revenue-period";
+  try {
+    const saved = JSON.parse(sessionStorage.getItem(reportKey) || "null");
+    if (saved && [...monthControl.options].some(option => option.value === saved.month) &&
+        [...yearControl.options].some(option => option.value === saved.year)) {
+      monthControl.value = saved.month;
+      yearControl.value = saved.year;
+    }
+  } catch {}
+
+  function changePeriod() {
+    try {
+      sessionStorage.setItem(reportKey, JSON.stringify({ month: monthControl.value, year: yearControl.value }));
+    } catch {}
+    drawRevenueChart();
+  }
+  monthControl.addEventListener("change", changePeriod);
+  yearControl.addEventListener("change", changePeriod);
   drawRevenueChart();
 }
 
@@ -503,72 +519,33 @@ if (tourEditForm) {
 // Order Edit Form
 const orderEditForm = document.querySelector("#order-edit-form");
 if (orderEditForm) {
-  const validator = createFormValidator('#order-edit-form');
-
-  validator
-    .addField('#fullName', [
-      {
-        rule: 'required',
-        errorMessage: 'Vui lòng nhập họ tên!'
-      },
-      {
-        rule: 'minLength',
-        value: 5,
-        errorMessage: 'Họ tên phải có ít nhất 5 ký tự!'
-      },
-      {
-        rule: 'maxLength',
-        value: 50,
-        errorMessage: 'Họ tên không được vượt quá 50 ký tự!'
-      },
-    ])
-    .addField('#phone', [
-      {
-        rule: 'required',
-        errorMessage: 'Vui lòng nhập số điện thoại!'
-      },
-      {
-        rule: 'customRegexp',
-        value: /^(0?)(3[2-9]|5[6|8|9]|7[0|6-9]|8[0-6|8|9]|9[0-4|6-9])[0-9]{7}$/,
-        errorMessage: 'Số điện thoại không đúng định dạng!'
-      },
-    ])
-    .onSuccess((event) => {
-      const id = event.target.id.value;
-      const fullName = event.target.fullName.value;
-      const phone = event.target.phone.value;
-      const note = event.target.note.value;
-      const paymentMethod = event.target.paymentMethod.value;
-      const paymentStatus = event.target.paymentStatus.value;
-      const status = event.target.status.value;
-
-      const dataFinal = {
-        fullName: fullName,
-        phone: phone,
-        note: note,
-        paymentMethod: paymentMethod,
-        paymentStatus: paymentStatus,
-        status: status,
-      };
-
-      fetch(`/${pathAdmin}/order/edit/${id}`, {
+  const button = orderEditForm.querySelector(".inner-button button");
+  orderEditForm.addEventListener("submit", async event => {
+    event.preventDefault();
+    if (button.disabled) return;
+    const { id, ...data } = Object.fromEntries(new FormData(orderEditForm));
+    data.paymentMethod = orderEditForm.elements.paymentMethod.value;
+    data.paymentStatus = orderEditForm.elements.paymentStatus.value;
+    button.disabled = true;
+    try {
+      const response = await fetch(`/${pathAdmin}/order/edit/${id}`, {
         method: "PATCH",
-        headers: {
-          "Content-Type": "application/json"
-        },
-        body: JSON.stringify(dataFinal),
-      })
-        .then(res => res.json())
-        .then(data => {
-          if (data.code == "error") {
-            notify.error(data.message);
-          }
-
-          if (data.code == "success") {
-            notify.success(data.message);
-          }
-        })
-    })
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(data),
+      });
+      const result = await response.json();
+      if (!response.ok || result.code !== "success") {
+        notify.error(result.message || "Chưa lưu được đơn hàng.");
+        return;
+      }
+      drawNotify(result.code, result.message);
+      window.location.reload();
+    } catch {
+      notify.error("Chưa kết nối được với máy chủ. Hãy thử lại.");
+    } finally {
+      button.disabled = false;
+    }
+  });
 }
 // End Order Edit Form
 
@@ -610,6 +587,7 @@ if (settingWebsiteInfoForm) {
       if (favicon) formData.append("favicon", favicon);
       formData.append("categoryIdSection4", categoryIdSection4);
       formData.append("categoryIdSection6", categoryIdSection6);
+      formData.append("featuredOfferEndsAt", event.target.featuredOfferEndsAt.value);
 
       fetch(`/${pathAdmin}/setting/website-info`, {
         method: "PATCH",

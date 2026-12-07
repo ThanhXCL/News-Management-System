@@ -13,15 +13,14 @@ block main
             .inner-item 
                 <i class="fa-solid fa-filter"></i> Bộ lọc
             .inner-item    
-                select(filter-status) 
-                    option(value="") Trạng thái
-                    option(value="initial") Khởi tạo
-                    option(value="done") Hoàn thành
-                    option(value="cancel") Đã huỷ
+                select(filter-status aria-label="Trạng thái đơn hàng")
+                    option(value="") Trạng thái đơn hàng
+                    each status in statusList
+                        option(value=status.value)= status.label
             .inner-item 
-                input(type="date" filter-start-date)
+                input(type="date" filter-start-date aria-label="Ngày đặt từ")
                 span -
-                input(type="date" filter-end-date) 
+                input(type="date" filter-end-date aria-label="Ngày đặt đến")
             .inner-item
                 select(data-filter="paymentMethod" aria-label="Phương thức thanh toán")
                     option(value="") Phương thức thanh toán
@@ -32,8 +31,7 @@ block main
                     option(value="") Trạng thái thanh toán
                     each status in paymentStatusList
                         option(value=status.value)= status.label
-            .inner-item.inner-reset(filter-reset)
-                <i class="fa-solid fa-rotate-left"></i> Xóa bộ lọc
+            button.inner-item.inner-reset(type="button" filter-reset) Xóa bộ lọc
     //- End Section 4
 
     //- Section 5
@@ -41,7 +39,7 @@ block main
         .inner-wrap 
             .inner-search
                 <i class="fa-solid fa-magnifying-glass"></i> 
-                input(type="text" placeholder="Mã đơn, tên hoặc số điện thoại" search)
+                input(type="search" placeholder="Mã đơn, tên hoặc số điện thoại" aria-label="Tìm đơn hàng" search)
     //- End Section 5
 
     .section-6
