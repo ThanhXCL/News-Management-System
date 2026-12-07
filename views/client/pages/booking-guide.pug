@@ -1,0 +1,89 @@
+extends ../layouts/default.pug
+
+block main
+  .container.guide-page
+    nav.guide-breadcrumb(aria-label="Đường dẫn")
+      ol
+        li
+          a(href="/") Trang chủ
+        li(aria-current="page") Cẩm nang
+    .guide-hero
+      .guide-hero-copy
+        h1 Cẩm nang đặt tour
+        p Từ lúc chọn điểm đến đến khi có mặt ở điểm đón, đây là những thông tin nên kiểm tra để đặt đúng tour và chuẩn bị đủ cho chuyến đi.
+        a.guide-action(href="/search") Khám phá các tour
+      img(src="/assets/images/banner-16.jpg" alt="Cầu Vàng tại Bà Nà, Đà Nẵng")
+
+    .guide-layout
+      nav.guide-contents(aria-labelledby="guide-contents-title")
+        h2#guide-contents-title Mục lục
+        ul
+          each entry in [["chon-tour", "Chọn tour phù hợp"], ["doc-lich-trinh", "Đọc lịch trình và giá"], ["dat-tour", "Đặt tour từng bước"], ["thanh-toan", "Theo dõi thanh toán"], ["chuan-bi", "Chuẩn bị trước ngày đi"], ["cau-hoi", "Câu hỏi thường gặp"]]
+            li
+              a(href="#" + entry[0])= entry[1]
+
+      article.guide-article
+        section.guide-section#chon-tour(aria-labelledby="choose-tour-heading")
+          h2#choose-tour-heading Chọn tour phù hợp
+          p Bắt đầu với ba thông tin: bạn muốn đi đâu, có thể khởi hành ngày nào và đoàn có bao nhiêu người. Trên trang Tất cả tour, hãy nhập điểm đến hoặc chọn danh mục theo vùng và châu. Lọc theo khoảng giá và ngày khởi hành để thu hẹp danh sách, rồi mở hai hoặc ba tour phù hợp để so sánh.
+          p Với một chuyến đi ngắn, nên ưu tiên điểm đón thuận tiện và lịch trình có ít chặng di chuyển. Nếu đi cùng trẻ nhỏ hoặc người lớn tuổi, hãy để ý thời gian lên xe, quãng đường đi bộ và khoảng nghỉ giữa các điểm tham quan. Hai tour cùng đến một thành phố có thể khác nhau đáng kể về nhịp đi và thời gian tự do.
+          ul
+            li #[strong Trong nước:] đối chiếu ngày đi, điểm đón, phương tiện và thời gian có mặt tại điểm hẹn.
+            li #[strong Nước ngoài:] chọn lịch phù hợp với thời gian chuẩn bị giấy tờ. Kiểm tra yêu cầu nhập cảnh theo hộ chiếu, điểm đến và nơi quá cảnh với nguồn chính thức.
+            li #[strong Đi theo nhóm:] xác nhận cả số ghế người lớn, trẻ em và em bé trước khi chốt ngày. Số chỗ của từng nhóm có thể khác nhau.
+
+        section.guide-section#doc-lich-trinh(aria-labelledby="itinerary-heading")
+          h2#itinerary-heading Đọc lịch trình và kiểm tra giá
+          p Trang chi tiết cho biết tour kéo dài bao lâu, đi bằng phương tiện gì, khởi hành từ đâu và tham quan những điểm nào. Đọc từng ngày để phân biệt hoạt động theo đoàn với thời gian tự do. Nếu đoàn cần hỗ trợ ăn kiêng, đi lại hoặc ghép phòng, hãy hỏi trước khi đặt để biết phần nào có thể sắp xếp.
+          p Giá trên thẻ tour giúp bạn so sánh nhanh. Khi chọn số người, hãy xem mức giá tương ứng của người lớn, trẻ em và em bé. Đối chiếu những khoản đã ghi rõ trong thông tin tour, như phương tiện, lưu trú, bữa ăn hoặc vé tham quan. Nếu một khoản chưa được nêu, hãy hỏi trước khi tính vào ngân sách.
+          .guide-note
+            strong Trước khi quyết định
+            p Đối chiếu tên tour, ngày khởi hành, điểm đón, số khách và tổng tiền trong giỏ hàng. Hệ thống kiểm tra lại giá và số chỗ khi bạn gửi đơn.
+
+        section.guide-section#dat-tour(aria-labelledby="booking-heading")
+          h2#booking-heading Đặt tour từng bước
+          ol
+            li #[strong Mở trang chi tiết.] Chọn điểm khởi hành và số lượng của từng nhóm hành khách, rồi thêm tour vào giỏ.
+            li #[strong Mở giỏ hàng.] Chọn các tour muốn đặt trong lần này, kiểm tra số lượng và tổng tiền từng tour. Bỏ chọn các tour chỉ đang lưu để so sánh.
+            li #[strong Điền thông tin liên hệ.] Dùng tên người đầu mối và số điện thoại có thể liên lạc. Dùng phần ghi chú cho nhu cầu cần trao đổi thêm, như hành lý đặc biệt hoặc yêu cầu về bữa ăn.
+            li #[strong Chọn phương thức thanh toán và gửi đơn.] Chỉ chọn trong các phương thức đang khả dụng. Khi đơn được tạo, lưu mã đơn và giữ lại số điện thoại đã dùng để đối chiếu sau.
+          p Nếu hệ thống báo thiếu chỗ, hãy mở lại trang chi tiết để xem số chỗ mới nhất. Bạn có thể giảm số lượng nếu phù hợp với nhóm hoặc chọn một ngày xuất phát khác.
+          a.guide-text-link(href="/cart") Mở giỏ hàng
+
+        section.guide-section#thanh-toan(aria-labelledby="payment-heading")
+          h2#payment-heading Thanh toán và theo dõi đơn
+          p Giỏ hàng hiển thị phương thức đang được bật. Với tiền mặt khi đi tour, đơn có thể hiện là chưa thanh toán trong thời gian chờ thu tiền. Với cổng trực tuyến, hãy làm theo hướng dẫn của cổng được chọn rồi kiểm tra lại trạng thái trên trang đơn hàng sau khi quay về VietTravel.
+          p Phân biệt trạng thái đơn với trạng thái thanh toán: một đơn đã tạo có thể chưa thu tiền, và một đơn đã thanh toán vẫn có thể đang chờ xử lý. Nếu đã thanh toán mà trạng thái chưa đổi, giữ mã đơn và mã giao dịch để liên hệ kiểm tra trước khi thực hiện thêm một lần thanh toán.
+          p Khi cần đổi ngày, điểm đón hoặc hủy, hãy chuẩn bị mã đơn và thông tin cần sửa. Điều kiện áp dụng có thể khác theo tour và tình trạng giao dịch, nên hãy kiểm tra trước khi đổi kế hoạch của cả nhóm.
+
+        section.guide-section#chuan-bi(aria-labelledby="prep-heading")
+          h2#prep-heading Chuẩn bị trước ngày khởi hành
+          p Một hoặc hai ngày trước chuyến đi, kiểm tra lại điểm hẹn và giờ có mặt. Lưu thông tin xác nhận vào điện thoại để có thể mở khi mạng yếu. Nếu đi theo nhóm, gửi cho mọi người cùng một địa chỉ đón và thống nhất ai là người giữ liên hệ.
+          ul
+            li Kiểm tra giấy tờ sử dụng cho hành trình và sự trùng khớp của họ tên khi đơn vị tổ chức cần đối chiếu.
+            li Xem dự báo thời tiết gần ngày đi để chuẩn bị áo mưa, giày đi bộ hoặc đồ giữ ấm phù hợp.
+            li Tách giấy tờ, thuốc cá nhân, sạc dự phòng và đồ cần dùng trên đường khỏi hành lý gửi.
+            li Với hành trình có chuyến bay, xem thông tin hành lý và giờ làm thủ tục từ đơn vị vận chuyển.
+          p Nếu đến điểm đón muộn hoặc phải thay đổi số điện thoại liên hệ, báo sớm kèm mã đơn để người phụ trách có thể tìm đúng thông tin chuyến đi.
+
+        section.guide-section#cau-hoi(aria-labelledby="faq-heading")
+          h2#faq-heading Câu hỏi thường gặp
+          .guide-faq
+            details
+              summary Thêm tour vào giỏ đã giữ chỗ chưa?
+              p Giỏ hàng giúp lưu tour để xem lại. Hệ thống kiểm tra và giữ số chỗ khi yêu cầu đặt được xác nhận, nên số chỗ còn lại có thể thay đổi trước lúc gửi đơn.
+            details
+              summary Tôi có thể đặt nhiều tour trong một đơn không?
+              p Có thể. Trước khi gửi, hãy xem từng dòng trong giỏ để chắc chắn đúng tour, ngày khởi hành, điểm đón và số người.
+            details
+              summary Vì sao tôi không thấy ví điện tử hoặc chuyển khoản?
+              p Giỏ hàng chỉ cho chọn những phương thức khả dụng. Nếu một phương thức chưa được bật, hãy chọn phương thức khác trong danh sách.
+            details
+              summary Tôi nên gửi thông tin gì khi cần hỗ trợ?
+              p Hãy chuẩn bị mã đơn, số điện thoại đặt tour và mô tả ngắn về vấn đề. Nếu liên quan đến giao dịch, có thể cung cấp mã giao dịch để đối chiếu. Giữ riêng mật khẩu và mã OTP.
+
+        .guide-end
+          div
+            h2 Sẵn sàng chọn chuyến đi?
+            p Xem ngày khởi hành và số chỗ của các tour đang mở bán.
+          a.guide-action(href="/search") Xem tất cả tour

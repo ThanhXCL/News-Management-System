@@ -1,0 +1,10 @@
+mixin destinationBanners(entries)
+  if entries.length
+    section.container.home-destination-banners(aria-label="Gợi ý điểm đến" data-home-carousel)
+      .home-destination-slides
+        each entry, index in entries
+          .home-destination-slide(data-carousel-slide class=index === 0 ? "is-active" : "" inert=index !== 0)
+            img(src=entry.image alt="" loading="lazy")
+            .home-destination-copy
+              h2= entry.title
+              a.guide-action(href="/category/" + entry.slug)= "Xem " + entry.name.charAt(0).toLocaleLowerCase("vi") + entry.name.slice(1)

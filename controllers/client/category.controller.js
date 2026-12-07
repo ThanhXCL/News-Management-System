@@ -14,8 +14,7 @@ module.exports.list = async (req, res) => {
     })
 
   if (!categoryDetail) {
-    res.redirect("/");
-    return;
+    return res.status(404).render("client/pages/error-404", { pageTitle: "Không tìm thấy danh mục" });
   }
   // Hết Thông tin chi tiết danh mục 
 

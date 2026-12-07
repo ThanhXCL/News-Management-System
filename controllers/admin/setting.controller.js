@@ -2,6 +2,7 @@ const SettingWebsiteInfo = require("../../models/setting-website-info.model");
 const { permissionList } = require("../../config/variable.config");
 const Role = require("../../models/role.model");
 const bcrypt = require("bcryptjs");
+const moment = require("moment");
 const AccountAdmin = require("../../models/account-admin.model");
 const Category = require("../../models/category.model");
 const categoryHelper = require("../../helpers/category.helper");
@@ -17,7 +18,7 @@ module.exports.list = async (req, res) => {
 }
 
 module.exports.websiteInfo = async (req, res) => {
-  const record = await SettingWebsiteInfo.findOne({});
+  const record = await SettingWebsiteInfo.findOne({}) || {};
 
   // Danh sách danh mục
   const categoryList = await Category.find({});
@@ -27,6 +28,8 @@ module.exports.websiteInfo = async (req, res) => {
   res.render("admin/pages/setting-website-info", {
     pageTitle: "Thông tin website",
     record: record,
+    featuredOfferEndsAt: record.featuredOfferEndsAt
+      ? moment(record.featuredOfferEndsAt).utcOffset(7).format("YYYY-MM-DDTHH:mm") : "",
     categoryList: categoryTree
   });
 }
@@ -34,6 +37,7 @@ module.exports.websiteInfo = async (req, res) => {
 module.exports.websiteInfoPatch = async (req, res) => {
   delete req.body.logo;
   delete req.body.favicon;
+  if (req.body.featuredOfferEndsAt === "") req.body.featuredOfferEndsAt = null;
   if (req.files && req.files.logo) {
     req.body.logo = req.files.logo[0].path;
   }

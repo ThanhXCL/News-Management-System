@@ -15,16 +15,192 @@ function bindDrawer(trigger, panel, closers) {
 
 const mobileMenu = document.querySelector("#site-navigation");
 if (mobileMenu) {
-    bindDrawer(document.querySelector(".inner-menu-mobile"), mobileMenu, mobileMenu.querySelectorAll(".inner-overlay"));
-    for (const button of mobileMenu.querySelectorAll(".submenu-toggle")) {
-        button.addEventListener("click", () => {
-            button.setAttribute("aria-expanded", String(button.closest("li").classList.toggle("active")));
+    const menuToggle = document.querySelector(".site-menu-toggle");
+    bindDrawer(menuToggle, mobileMenu, mobileMenu.querySelectorAll(".site-menu-overlay, .site-menu-close"));
+    for (const link of mobileMenu.querySelectorAll('a[href*="#"]')) {
+        link.addEventListener("click", () => {
+            if (mobileMenu.classList.contains("active")) menuToggle.click();
         });
     }
-    mobileMenu.querySelector('a[href="#lien-he"]')?.addEventListener("click", () => {
-        if (mobileMenu.classList.contains("active")) document.querySelector(".inner-menu-mobile").click();
-    });
+
+    const destinations = mobileMenu.querySelector(".site-destinations");
+    if (destinations) {
+        const hoverMenu = window.matchMedia("(min-width: 992px) and (any-hover: hover)");
+        const links = destinations.querySelector(".site-destination-list");
+        const isMouseHover = event => hoverMenu.matches && event.pointerType === "mouse";
+
+        destinations.addEventListener("pointerenter", event => {
+            if (isMouseHover(event)) destinations.open = true;
+        });
+        destinations.addEventListener("pointerleave", event => {
+            if (isMouseHover(event) && !links.contains(document.activeElement)) destinations.open = false;
+        });
+        destinations.addEventListener("focusout", event => {
+            if (hoverMenu.matches && !destinations.contains(event.relatedTarget) && !destinations.matches(":hover")) {
+                destinations.open = false;
+            }
+        });
+        document.addEventListener("click", event => {
+            if (!destinations.contains(event.target)) destinations.open = false;
+        });
+        destinations.addEventListener("keydown", event => {
+            if (event.key !== "Escape" || !destinations.open) return;
+            event.stopPropagation();
+            destinations.open = false;
+            destinations.querySelector("summary").focus();
+        });
+    }
 }
+const backToTop = document.querySelector(".back-to-top");
+if (backToTop) {
+    const updateBackToTop = () => { backToTop.hidden = window.scrollY < 260; };
+    updateBackToTop();
+    window.addEventListener("scroll", updateBackToTop, { passive: true });
+}
+
+function initHomeCarousel(carousel) {
+    const slides = [...carousel.querySelectorAll("[data-carousel-slide]")];
+    if (slides.length < 2) return;
+
+    const reducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)");
+    let current = 0;
+    let timer;
+    let onScreen = !("IntersectionObserver" in window);
+
+    function schedule() {
+        window.clearTimeout(timer);
+        if (reducedMotion.matches || carousel.contains(document.activeElement) || !onScreen || document.hidden) return;
+        timer = window.setTimeout(() => {
+            slides[current].classList.remove("is-active");
+            slides[current].inert = true;
+            current = (current + 1) % slides.length;
+            slides[current].inert = false;
+            slides[current].classList.add("is-active");
+            schedule();
+        }, 5000);
+    }
+
+    carousel.addEventListener("focusin", schedule);
+    carousel.addEventListener("focusout", () => queueMicrotask(schedule));
+    document.addEventListener("visibilitychange", schedule);
+    reducedMotion.addEventListener("change", schedule);
+
+    if (!onScreen) {
+        const observer = new IntersectionObserver(([entry]) => {
+            onScreen = entry.isIntersecting;
+            schedule();
+        });
+        observer.observe(carousel);
+    }
+    schedule();
+}
+
+document.querySelectorAll("[data-home-carousel]").forEach(initHomeCarousel);
+
+function enableDragScroll(track) {
+    let gesture;
+    let suppressClick = false;
+
+    track.addEventListener("pointerdown", event => {
+        if (event.pointerType !== "mouse" || event.button !== 0) return;
+        suppressClick = false;
+        if (track.scrollWidth <= track.clientWidth) return;
+        gesture = { id: event.pointerId, x: event.clientX, scroll: track.scrollLeft };
+    });
+
+    track.addEventListener("pointermove", event => {
+        if (!gesture || event.pointerId !== gesture.id) return;
+        const distance = event.clientX - gesture.x;
+        if (!suppressClick && Math.abs(distance) < 6) return;
+        if (!suppressClick) {
+            suppressClick = true;
+            track.classList.add("is-dragging");
+            track.setPointerCapture(event.pointerId);
+        }
+        track.scrollLeft = gesture.scroll - distance;
+    });
+
+    function finish(event) {
+        if (gesture?.id !== event.pointerId) return;
+        gesture = undefined;
+        track.classList.remove("is-dragging");
+        if (event.type === "pointercancel") suppressClick = false;
+    }
+
+    track.addEventListener("pointerup", finish);
+    track.addEventListener("pointercancel", finish);
+    track.addEventListener("lostpointercapture", finish);
+    track.addEventListener("pointerleave", event => {
+        if (!suppressClick) finish(event);
+    });
+    track.addEventListener("dragstart", event => event.preventDefault());
+    track.addEventListener("click", event => {
+        if (!suppressClick || event.detail === 0) return;
+        suppressClick = false;
+        event.preventDefault();
+        event.stopPropagation();
+    }, true);
+}
+
+document.querySelectorAll("[data-drag-scroll]").forEach(enableDragScroll);
+
+const revealSections = document.querySelectorAll("[data-scroll-reveal]");
+if (revealSections.length && "IntersectionObserver" in window && !window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
+    const observer = new IntersectionObserver(entries => {
+        for (const entry of entries) {
+            if (!entry.isIntersecting) continue;
+            entry.target.classList.add("is-revealed");
+            observer.unobserve(entry.target);
+        }
+    }, { threshold: 0.15 });
+    revealSections.forEach(section => observer.observe(section));
+}
+
+const featuredCountdown = document.querySelector("[data-featured-deadline]");
+if (featuredCountdown) {
+    const deadline = Number(featuredCountdown.dataset.featuredDeadline);
+    const title = featuredCountdown.querySelector("[data-countdown-title]");
+    const display = featuredCountdown.querySelector('[role="timer"]');
+    const expired = featuredCountdown.querySelector("[data-countdown-expired]");
+    const fields = Object.fromEntries([...display.querySelectorAll("[data-countdown-unit]")]
+        .map(field => [field.dataset.countdownUnit, field]));
+
+    function updateCountdown() {
+        const secondsLeft = Math.max(0, Math.ceil((deadline - Date.now()) / 1000));
+        const ended = secondsLeft === 0;
+        title.hidden = ended;
+        display.hidden = ended;
+        expired.hidden = !ended;
+        if (ended) {
+            document.querySelectorAll("[data-featured-base-price]").forEach(card => {
+                const basePrice = Number(card.dataset.featuredBasePrice);
+                card.querySelector(".inner-discount")?.remove();
+                card.querySelector(".inner-price-old")?.remove();
+                const price = card.querySelector(".inner-price-new");
+                if (price) price.textContent = basePrice.toLocaleString("vi-VN") + " đ";
+            });
+            return false;
+        }
+
+        const values = {
+            days: Math.floor(secondsLeft / 86400),
+            hours: Math.floor(secondsLeft / 3600) % 24,
+            minutes: Math.floor(secondsLeft / 60) % 60,
+            seconds: secondsLeft % 60,
+        };
+        for (const [unit, value] of Object.entries(values)) {
+            fields[unit].textContent = String(value).padStart(2, "0");
+        }
+        return true;
+    }
+
+    if (updateCountdown()) {
+        const timer = window.setInterval(() => {
+            if (!updateCountdown()) window.clearInterval(timer);
+        }, 1000);
+    }
+}
+
 const mobileFilters = document.querySelector("#catalog-filter");
 if (mobileFilters) {
     bindDrawer(document.querySelector(".inner-filter-mobile"), mobileFilters,
@@ -142,6 +318,10 @@ for (const button of document.querySelectorAll("[data-catalog-sort]")) {
     });
 }
 
+function cartKey(item) {
+    return item.departureId ? item.tourId + "-" + item.departureId : item.tourId;
+}
+
 function readCart() {
     try {
         const saved = JSON.parse(localStorage.getItem("cart") || "[]");
@@ -152,9 +332,14 @@ function readCart() {
 }
 
 function saveCart(cart) {
-    localStorage.setItem("cart", JSON.stringify(cart));
+    try {
+        localStorage.setItem("cart", JSON.stringify(cart));
+    } catch {
+        return false;
+    }
     const badge = document.querySelector("[mini-cart]");
     if (badge) badge.textContent = cart.length;
+    return true;
 }
 
 const groups = [
@@ -176,7 +361,11 @@ async function postJson(path, data) {
         body: JSON.stringify(data),
     });
     const result = await response.json().catch(() => null);
-    if (!response.ok || result?.code !== "success") throw new Error(result?.message || "Yêu cầu chưa được xử lý. Vui lòng thử lại.");
+    if (!response.ok || result?.code !== "success") {
+        const error = new Error(result?.message || "Yêu cầu chưa được xử lý. Vui lòng thử lại.");
+        error.reason = result?.reason;
+        throw error;
+    }
     return result;
 }
 
@@ -212,8 +401,9 @@ if (tourInfo) {
 }
 
 const bookingBox = document.querySelector(".box-tour-detail");
-if (bookingBox) {
-    const button = bookingBox.querySelector(".inner-button-add-cart");
+const bookingButton = bookingBox?.querySelector(".inner-button-add-cart");
+if (bookingButton) {
+    const button = bookingButton;
     const bookingLocation = bookingBox.querySelector("[name='locationFrom']");
     const inputs = [...bookingBox.querySelectorAll("[input-quantity]")];
     function updateTotal() {
@@ -221,13 +411,14 @@ if (bookingBox) {
         for (const field of inputs) {
             const quantity = Math.min(Number(field.max), Math.max(0, Math.trunc(Number(field.value) || 0)));
             if (field.value) field.value = quantity;
-            bookingBox.querySelector("[label-quantity='" + field.getAttribute("input-quantity") + "']").textContent = quantity;
             amount += quantity * Number(field.dataset.price);
         }
         bookingBox.querySelector("[total-price]").textContent = formatAmount(amount);
     }
     const tourId = button.getAttribute("tour-id");
-    const existing = readCart().find(item => item.tourId === tourId);
+    const departureId = button.dataset.departureId || undefined;
+    const identity = cartKey({ tourId, departureId });
+    const existing = readCart().find(item => cartKey(item) === identity);
     if (existing) {
         if ([...bookingLocation.options].some(option => option.value === existing.locationFrom)) bookingLocation.value = existing.locationFrom;
         for (const field of inputs) field.value = existing[field.name] || 0;
@@ -235,15 +426,19 @@ if (bookingBox) {
     updateTotal();
     for (const field of inputs) field.addEventListener("input", updateTotal);
     button.addEventListener("click", () => {
-        const item = { tourId, locationFrom: bookingLocation.value, checked: true };
+        const item = { tourId, departureId, locationFrom: bookingLocation.value, checked: true,
+            name: document.querySelector("#tour-name")?.textContent };
         for (const field of inputs) item[field.name] = Number(field.value) || 0;
         if (!passengerCount(item)) {
             notify.error("Chọn ít nhất một hành khách.");
             inputs[0]?.focus();
             return;
         }
-        const items = readCart().filter(previous => previous.tourId !== tourId);
-        saveCart([item, ...items]);
+        const items = readCart().filter(previous => cartKey(previous) !== identity);
+        if (!saveCart([item, ...items])) {
+            notify.error("Trình duyệt không lưu được giỏ hàng. Hãy kiểm tra cài đặt lưu trữ của trang.");
+            return;
+        }
         notify.success("Đã thêm tour vào giỏ hàng.");
     });
 }
@@ -278,6 +473,9 @@ if (pageCart) {
     const form = checkout.querySelector("#order-form");
     const submit = form.querySelector("button[type='submit']");
     const status = form.querySelector("[data-order-status]");
+    const updateNotice = pageCart.querySelector("[data-cart-update]");
+    const momoLimit = form.querySelector("[data-momo-limit]");
+    const cashRadio = form.querySelector("#methodMoney");
     const state = { items: [], loading: false, submitting: false };
     const paymentRoutes = { zalopay: "/order/payment-zalopay", vnpay: "/order/payment-vnpay" };
     const entity = { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" };
@@ -286,31 +484,49 @@ if (pageCart) {
     const imageUrl = value => /^\/(?!\/)|^https?:\/\//i.test(value ?? "") ? value : "";
     const selected = () => state.items.filter(item => isAvailable(item) && item.checked && passengerCount(item) > 0);
 
+    const selectionTotal = items => items.reduce((sum, item) => sum + groups.reduce((subtotal, { key }) =>
+        subtotal + (item["quantity" + key] || 0) * (item["priceNew" + key] || 0), 0), 0);
+
     function drawAmounts() {
-        const total = selected().reduce((sum, item) => sum + groups.reduce((subtotal, { key }) =>
-            subtotal + (item["quantity" + key] || 0) * (item["priceNew" + key] || 0), 0), 0);
+        const total = selectionTotal(selected());
         pageCart.querySelector("[cart-sub-total]").textContent = formatAmount(total);
         pageCart.querySelector("[cart-total]").textContent = formatAmount(total);
+        if (momoLimit) {
+            const momoRadio = form.querySelector("#methodMomo");
+            momoRadio.disabled = total < 1000 || total > 50_000_000;
+            if (momoRadio.disabled && momoRadio.checked) cashRadio.checked = true;
+            momoLimit.hidden = !momoRadio.disabled;
+        }
+        for (const radio of form.querySelectorAll("#methodVNPay, #methodZaloPay")) {
+            radio.disabled = total <= 0;
+            if (radio.disabled && radio.checked) cashRadio.checked = true;
+        }
         submit.disabled = state.loading || state.submitting || !selected().length;
     }
 
     function renderItem(item) {
-        const id = html(item.tourId);
+        const id = html(cartKey(item));
         const controls = '<div class="inner-actions"><button type="button" class="inner-delete" data-remove="' + id +
             '" aria-label="Xóa tour khỏi giỏ">×</button>' +
             (item.unavailable ? "" : '<input class="inner-check" type="checkbox" data-select aria-label="Chọn tour để đặt"' +
                 (item.checked ? " checked" : "") + ">") + "</div>";
         if (item.unavailable) {
-            return '<article class="inner-tour-item" data-tour="' + id + '">' + controls +
-                "<p>Tour này hiện không còn mở bán.</p></article>";
+            const name = html(item.name || "Tour trong giỏ");
+            const link = item.slug ? '<a href="/tour/detail/' + encodeURIComponent(item.slug) + '">' + name + '</a>' : name;
+            return '<article class="inner-tour-item cart-unavailable" data-tour="' + id + '">' + controls +
+                '<div><strong>' + link + '</strong><p>' + html(item.availabilityMessage ||
+                    "Tour này hiện không còn mở bán.") + '</p></div></article>';
         }
-        const tourUrl = "/tour/detail/" + encodeURIComponent(item.slug);
+        const tourUrl = "/tour/detail/" + encodeURIComponent(item.slug) +
+            (item.departureId ? "?departure=" + encodeURIComponent(item.departureId) : "");
         const photo = imageUrl(item.avatar);
         const product = '<div class="inner-product">' + (photo ? '<div class="inner-image"><a aria-label="' +
             html(item.name) + '" href="' + tourUrl + '"><img alt="" src="' + html(photo) + '"></a></div>' : "") +
             '<div class="inner-content"><div class="inner-title"><a href="' + tourUrl + '">' + html(item.name) +
             '</a></div><div class="inner-meta"><div>Khởi hành: <b>' + html(item.departureDate) +
-            "</b></div><div>Điểm đón: <b>" + html(item.cityName) + "</b></div></div></div></div>";
+            "</b></div><div>Điểm đón: <b>" + html(item.cityName) + "</b></div>" +
+            (item.locationChanged ? "<div>Điểm khởi hành đã cập nhật. Vui lòng kiểm tra lại.</div>" : "") +
+            "</div></div></div>";
         const quantities = groups.map(({ key, label }) => {
             const count = item["quantity" + key];
             const max = item["stock" + key];
@@ -318,7 +534,7 @@ if (pageCart) {
             const price = formatAmount(item["priceNew" + key]);
             return '<div class="inner-item"><label for="' + id + field + '" class="inner-item-label">' + label +
                 '</label><div class="inner-item-input"><input id="' + id + field + '" value="' + count + '" min="0" max="' +
-                max + '" type="number" name="' + field + '"></div><div class="inner-item-price"><span data-count="' +
+                max + '" type="number" name="' + field + '"' + (max ? "" : " disabled") + '></div><div class="inner-item-price"><span data-count="' +
                 field + '">' + count + '</span><span>×</span><span class="inner-hl">' + price + " đ</span></div></div>";
         }).join("");
         return '<article class="inner-tour-item" data-tour="' + id + '">' + controls + product +
@@ -333,12 +549,18 @@ if (pageCart) {
         drawAmounts();
     }
 
-    const saved = readCart();
-    if (saved.length) {
+    async function refreshCart(message) {
+        const saved = readCart();
         state.loading = true;
-        postJson("/cart/detail", saved).then(result => {
+        list.setAttribute("aria-busy", "true");
+        if (message) {
+            updateNotice.textContent = message;
+            updateNotice.hidden = false;
+        }
+        try {
+            const result = saved.length ? await postJson("/cart/detail", saved) : { cart: [] };
             state.items = saved.map(item => {
-                const fresh = result.cart.find(tour => tour.tourId === item.tourId);
+                const fresh = result.cart.find(tour => cartKey(tour) === cartKey(item));
                 if (!fresh) return { ...item, unavailable: true };
                 for (const { key } of groups) {
                     const stock = "stock" + key;
@@ -350,23 +572,26 @@ if (pageCart) {
             });
             state.loading = false;
             draw();
-        }).catch(() => {
+        } catch {
+            state.items = [];
+            checkout.hidden = true;
             list.innerHTML = '<p class="inner-no-data">Chưa tải được giỏ hàng. <button type="button" data-retry>Thử lại</button></p>';
-        }).finally(() => { list.setAttribute("aria-busy", "false"); });
-    } else {
-        list.setAttribute("aria-busy", "false");
-        draw();
+        } finally {
+            state.loading = false;
+            list.setAttribute("aria-busy", "false");
+        }
     }
+    refreshCart();
 
     function updateLocal(item) {
-        saveCart(readCart().map(previous => previous.tourId === item.tourId ?
-            Object.assign(previous, { checked: item.checked }, Object.fromEntries(groups.map(({ key }) =>
+        saveCart(readCart().map(previous => cartKey(previous) === cartKey(item) ?
+            Object.assign(previous, { checked: item.checked, locationFrom: item.locationFrom }, Object.fromEntries(groups.map(({ key }) =>
                 ["quantity" + key, item["quantity" + key]]))) : previous));
     }
     function updateSelection(event) {
         const input = event.target;
         const row = input.closest("[data-tour]");
-        const item = state.items.find(candidate => candidate.tourId === row?.dataset.tour);
+        const item = state.items.find(candidate => cartKey(candidate) === row?.dataset.tour);
         if (!item || item.unavailable) return;
         if (input.matches("[data-select]")) {
             item.checked = input.checked;
@@ -383,12 +608,12 @@ if (pageCart) {
     });
     list.addEventListener("change", updateSelection);
     list.addEventListener("click", event => {
-        if (event.target.closest("[data-retry]")) window.location.reload();
+        if (event.target.closest("[data-retry]") && !state.loading) refreshCart();
         const button = event.target.closest("[data-remove]");
         if (!button || state.submitting) return;
         const id = button.dataset.remove;
-        state.items = state.items.filter(item => item.tourId !== id);
-        saveCart(readCart().filter(item => item.tourId !== id));
+        state.items = state.items.filter(item => cartKey(item) !== id);
+        saveCart(readCart().filter(item => cartKey(item) !== id));
         draw();
     });
 
@@ -403,13 +628,17 @@ if (pageCart) {
         const payload = {
             fullName: details.get("fullName").trim(), phone: details.get("phone").replace(/[\s.-]/g, ""),
             note: details.get("note").trim(), paymentMethod: details.get("method"),
-            items: chosen.map(({ tourId, locationFrom, quantityAdult, quantityChildren, quantityBaby }) =>
-                ({ tourId, locationFrom: objectId.test(locationFrom) ? locationFrom : "", quantityAdult, quantityChildren, quantityBaby })),
+            expectedTotal: selectionTotal(chosen),
+            items: chosen.map(({ tourId, departureId, locationFrom, quantityAdult, quantityChildren, quantityBaby }) =>
+                ({ tourId, departureId, locationFrom: objectId.test(locationFrom) ? locationFrom : "", quantityAdult, quantityChildren, quantityBaby })),
         };
         const encoded = JSON.stringify(payload);
-        const previous = JSON.parse(sessionStorage.getItem("tour-checkout") || "null");
+        let previous;
+        try { previous = JSON.parse(sessionStorage.getItem("tour-checkout") || "null"); } catch {}
         payload.checkoutId = previous?.encoded === encoded ? previous.id : self.crypto.randomUUID?.();
-        if (payload.checkoutId) sessionStorage.setItem("tour-checkout", JSON.stringify({ encoded, id: payload.checkoutId }));
+        if (payload.checkoutId) {
+            try { sessionStorage.setItem("tour-checkout", JSON.stringify({ encoded, id: payload.checkoutId })); } catch {}
+        }
         state.submitting = true;
         drawAmounts();
         submit.textContent = "Đang đặt tour…";
@@ -417,12 +646,18 @@ if (pageCart) {
         status.textContent = "";
         try {
             const result = await postJson("/order/create", payload);
-            const booked = new Set(chosen.map(item => item.tourId));
-            saveCart(readCart().filter(item => !booked.has(item.tourId)));
-            sessionStorage.removeItem("tour-checkout");
+            const booked = new Set(chosen.map(cartKey));
+            saveCart(readCart().filter(item => !booked.has(cartKey(item))));
+            try { sessionStorage.removeItem("tour-checkout"); } catch {}
             const query = new URLSearchParams({ orderCode: result.orderCode, phone: result.phone });
             window.location.assign(result.paymentUrl || (paymentRoutes[payload.paymentMethod] || "/order/success") + "?" + query);
         } catch (error) {
+            if (error.reason === "restart-checkout") {
+                try { sessionStorage.removeItem("tour-checkout"); } catch {}
+                updateNotice.textContent = error.message;
+                updateNotice.hidden = false;
+            }
+            if (error.reason === "refresh-cart") await refreshCart(error.message);
             status.setAttribute("data-error", "");
             status.textContent = error.message;
             state.submitting = false;

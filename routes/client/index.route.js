@@ -10,6 +10,10 @@ const settingMiddleware = require("../../middlewares/client/setting.middleware")
 const categoryMiddleware = require("../../middlewares/client/category.middleware");
 const cityMiddleware = require("../../middlewares/client/city.middleware");
 
+router.use((req, res, next) => {
+  res.locals.sitePath = req.path;
+  next();
+});
 router.use(settingMiddleware.websiteInfo);
 router.use(categoryMiddleware.list);
 router.use(cityMiddleware.list);

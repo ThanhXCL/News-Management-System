@@ -1,11 +1,21 @@
 extends ../layouts/default.pug
 include ../mixins/product.pug
-include ../mixins/section-5.pug
+include ../mixins/home-banners.pug
 
 block main 
     // Section 1
-    .section-1
-      .container
+    -
+      const heroBanners = [
+        "/assets/images/background-1.jpg",
+        "/assets/images/banners/hoi-an-lanterns.jpg",
+        "/assets/images/banner-8.jpg",
+      ]
+    section.section-1.home-hero(aria-label="Khám phá điểm đến" data-home-carousel)
+      .home-hero-slides(aria-hidden="true")
+        each banner, index in heroBanners
+          .home-hero-slide(data-carousel-slide class=index === 0 ? "is-active" : "")
+            img(src=banner alt="" fetchpriority=index === 0 ? "high" : null decoding="async")
+      .container.home-hero-content
         .inner-wrap
           h1.inner-title
             | Du lịch Châu Á - Khám phá Mỹ, Úc, Âu
@@ -98,65 +108,74 @@ block main
             .inner-info
               h2.inner-title Tour nổi bật
               .inner-desc Khám phá lịch khởi hành và giá của các tour đang mở bán.
+              if featuredOffer
+                .featured-countdown(data-featured-deadline=featuredOffer.timestamp aria-label="Ưu đãi tour nổi bật")
+                  p.featured-countdown-title(data-countdown-title hidden=featuredOffer.expired) Ưu đãi kết thúc sau
+                  .featured-countdown-values(role="timer" aria-label="Thời gian ưu đãi còn lại" hidden)
+                    each item in [["days", "Ngày"], ["hours", "Giờ"], ["minutes", "Phút"], ["seconds", "Giây"]]
+                      span.featured-countdown-unit
+                        strong(data-countdown-unit=item[0])
+                        span= item[1]
+                  p.featured-countdown-expired(data-countdown-expired hidden=!featuredOffer.expired) Đợt ưu đãi đã kết thúc.
+                  p.featured-countdown-deadline
+                    time(datetime=featuredOffer.iso)= featuredOffer.label + " (giờ Việt Nam)"
               a.button-outline(href="/search") Xem tất cả tour
             .inner-list
-              .featured-tours(tabindex="0" aria-label="Danh sách tour nổi bật")
+              .featured-tours(tabindex="0" aria-label="Danh sách tour nổi bật" data-drag-scroll)
                 each item in tourListSection2
-                  +product-item(item)
+                  +product-item(item, true)
     if categorySection4 || categorySection6
-      .section-3
+      .section-3(data-scroll-reveal)
         .container
           h2.box-title Khám phá theo danh mục
           .destination-links
-            each entry in [[categorySection4, "/assets/images/banner-1.png"], [categorySection6, "/assets/images/banner-3.png"]]
-              if entry[0]
-                a.inner-item(href=`/category/${entry[0].slug}`)
-                  img(src=entry[0].avatar || entry[1] alt="" loading="lazy")
-                  span= entry[0].name
-    // Section 4
-    if(categorySection4)
-      .section-4
+            -
+              const regionalPhotos = {
+                "tour-mien-bac": "/assets/images/banner-8.jpg",
+                "tour-mien-nam": "/assets/images/tours/phu-quoc-dao-ngoc.jpg",
+              }
+              const legacyCovers = ["/assets/images/banner-1.png", "/assets/images/banner-3.png"]
+            each category in [categorySection4, categorySection6].filter(Boolean)
+              - const cover = category.avatar && !legacyCovers.includes(category.avatar) ? category.avatar : regionalPhotos[category.slug] || "/assets/images/background-1.jpg"
+              a.inner-item(href="/category/" + category.slug)
+                img(src=cover alt="" loading="lazy")
+                span= category.name
+    if internationalCategory
+      section.container.home-international(aria-labelledby="home-international-title")
+        .home-international-banner
+          img(src=internationalCategory.avatar && !internationalCategory.avatar.includes("logo-viettravel") ? internationalCategory.avatar : "/assets/images/banner-2.png" alt="" loading="lazy")
+          .home-international-copy
+            h2#home-international-title Tour nước ngoài
+            p Khám phá hành trình qua châu Á, châu Âu, châu Phi và châu Mỹ.
+            a.guide-action(href="/category/" + internationalCategory.slug) Xem tour nước ngoài
+    each group in tourGrids
+      section.section-4(aria-labelledby="home-grid-" + group.category.slug)
         .container
-          h2.box-title #{categorySection4.name}
-          if (tourListSection4.length > 0)
+          h2.box-title(id="home-grid-" + group.category.slug)= group.category.name
+          if group.tours.length
             .inner-wrap
-              each item in tourListSection4
-                +product-item(item)
-          else 
-              div.no-data Không có dữ liệu 
+              each item in group.tours
+                +product-item(item, true)
+          else
+            p.no-data Chưa có tour đang mở bán.
           .inner-button
-            a.button-outline(href=`/category/${categorySection4.slug}`) Xem tất cả
-    // End Section 4
-    // Section 5
-    +section-5("/assets/images/banner-4.png", categorySection4)
-    // End Section 5
-    // Section 6
-    if(categorySection6)
-      .section-4
-        .container
-          h2.box-title #{categorySection6.name}
-          if (tourListSection6.length > 0)
-            .inner-wrap
-              each item in tourListSection6
-                +product-item(item)
-          else 
-              div.no-data Không có dữ liệu 
-          .inner-button
-            a.button-outline(href=`/category/${categorySection6.slug}`) Xem tất cả
-    // End Section 6
-    // Section 7
-    +section-5("/assets/images/banner-5.png", categorySection6)
-    // End Section 7
-    section.section-8#cam-nang
-      .container
-        h2.box-title Cẩm nang đặt tour
-        .booking-guide
-          details
-            summary Chọn điểm và ngày khởi hành
-            p Xem ngày khởi hành và các điểm đón trên trang chi tiết tour. Bạn có thể lọc theo ngày và số hành khách để tìm tour còn chỗ.
-          details
-            summary Kiểm tra thông tin trước khi đặt
-            p Trong giỏ hàng, chọn tour muốn đặt và kiểm tra số người. Hệ thống xác nhận giá và số chỗ còn lại khi bạn gửi đơn.
-          details
-            summary Xem trạng thái thanh toán
-            p Sau khi đặt tour, trang chi tiết đơn hiển thị phương thức và trạng thái thanh toán.
+            a.button-outline(href="/category/" + group.category.slug aria-label="Xem tất cả " + group.category.name.charAt(0).toLocaleLowerCase("vi") + group.category.name.slice(1)) Xem tất cả
+    -
+      const bannerPhotos = {
+        "tour-mien-bac": "/assets/images/banner-13.jpg",
+        "tour-mien-trung": "/assets/images/banner-16.jpg",
+        "tour-mien-nam": "/assets/images/tours/phu-quoc-dao-ngoc.jpg",
+      }
+      const featuredCategories = new Map(
+        [categorySection4, categorySection6, ...categoryList].filter(Boolean).map(category => [category.slug, category])
+      )
+      const destinationsForBanner = [...featuredCategories.values()].filter(category => category.slug !== internationalCategory?.slug && (bannerPhotos[category.slug] || category.avatar)).map(category => ({
+        name: category.name, title: category.name, slug: category.slug, image: bannerPhotos[category.slug] || category.avatar,
+      }))
+    +destinationBanners(destinationsForBanner)
+    section.container.home-guide#cam-nang(aria-labelledby="home-guide-title")
+      .home-guide-panel
+        div
+          h2#home-guide-title Cẩm nang đặt tour
+          p Cách chọn lịch khởi hành, kiểm tra giá, đặt chỗ và chuẩn bị cho ngày đi.
+        a.guide-action(href="/cam-nang") Đọc cẩm nang

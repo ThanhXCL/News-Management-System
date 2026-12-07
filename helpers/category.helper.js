@@ -1,3 +1,4 @@
+const { isObjectIdOrHexString } = require("mongoose");
 const Category = require("../models/category.model");
 
 // buildCategoryTree
@@ -54,31 +55,19 @@ const getCategoryChild = async (parentId, seen = new Set()) => {
 module.exports.getCategoryChild = getCategoryChild;
 // End getCategoryChild
 
-// getCategoryParent
-const getCategoryParent = async (parentId) => {
-  const result = [];
+module.exports.getCategoryParent = async function getCategoryParent(parentId) {
+  const ancestors = [];
+  const seen = new Set();
+  let id = parentId;
 
-  const categoryParent = await Category.findOne({
-    _id: parentId,
-    deleted: false
-  })
-
-  if (categoryParent) {
-    result.unshift({
-      id: categoryParent.id,
-      name: categoryParent.name,
-      avatar: categoryParent.avatar,
-      slug: categoryParent.slug
-    });
-    if (categoryParent.parent) {
-      const resultParent = await getCategoryParent(categoryParent.parent);
-      if (resultParent.length > 0) {
-        result.unshift(resultParent[0]);
-      }
-    }
+  while (isObjectIdOrHexString(id) && !seen.has(String(id))) {
+    seen.add(String(id));
+    const category = await Category.findOne({ _id: id, deleted: false, status: "active" })
+      .select("name avatar slug parent");
+    if (!category) break;
+    ancestors.push({ id: category.id, name: category.name, avatar: category.avatar, slug: category.slug });
+    id = category.parent;
   }
 
-  return result;
-}
-module.exports.getCategoryParent = getCategoryParent;
-// End getCategoryParent
+  return ancestors.reverse();
+};

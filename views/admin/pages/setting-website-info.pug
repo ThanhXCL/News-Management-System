@@ -37,6 +37,10 @@ block main
                 label(for="logo" class="inner-label") Logo
                 .inner-upload-image(image-default=record.logo)
                     input(type="file" id="logo" name="logo" filepond-image)
+            .inner-group.inner-two-col
+                label.inner-label(for="featuredOfferEndsAt") Kết thúc ưu đãi tour nổi bật
+                input#featuredOfferEndsAt(type="datetime-local" name="featuredOfferEndsAt" value=featuredOfferEndsAt aria-describedby="featured-offer-help")
+                small#featured-offer-help Giờ Việt Nam (UTC+7). Khi hết hạn, tour nổi bật dùng giá niêm yết. Giá riêng của từng đợt khởi hành vẫn áp dụng theo đợt.
             .inner-button.inner-two-col 
                 button Cập nhật
         .inner-back

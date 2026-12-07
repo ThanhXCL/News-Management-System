@@ -1,7 +1,7 @@
 doctype html 
 html 
     head 
-        title #{pageTitle} | #{settingWebsiteInfo.websiteName || "VietTravel"}
+        title #{pageTitle} | #{systemName}
         meta(charset="UTF-8")
         meta(
           content="width=device-width, initial-scale=1.0" 
@@ -29,8 +29,9 @@ html
           )
 
         link(rel="stylesheet" href="/assets/css/pagination.css")
+        link(rel="stylesheet" href="/assets/css/storefront.css")
 
-    body 
+    body#top
       include ../partials/top-header.pug
 
       include ../partials/header.pug 

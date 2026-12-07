@@ -1,33 +1,42 @@
-header.header
-  .container
-    .inner-wrap
-      button.inner-menu-mobile(type="button" aria-label="Mở danh mục" aria-expanded="false" aria-controls="site-navigation")
-        i.fa-solid.fa-bars(aria-hidden="true")
-      .inner-logo
-        a(href="/" aria-label="Trang chủ")
-          img.brand-logo(alt=settingWebsiteInfo.websiteName || "VietTravel" src=settingWebsiteInfo.logo || "/assets/images/logo-viettravel.png")
-      nav#site-navigation.inner-menu(aria-label="Danh mục tour")
-        button.inner-overlay(type="button" tabindex="-1" aria-label="Đóng danh mục")
-        ul
+header.site-header
+  .container.site-header-row
+    button.site-menu-toggle(type="button" aria-label="Mở menu" aria-expanded="false" aria-controls="site-navigation")
+      i.fa-solid.fa-bars(aria-hidden="true")
+    a.site-brand(href="/" aria-label=(settingWebsiteInfo.websiteName || "VietTravel") + " – Trang chủ")
+      img(src=settingWebsiteInfo.logo || "/assets/images/logo-viettravel.png" alt="")
+    nav#site-navigation.site-navigation(aria-label="Điều hướng chính")
+      button.site-menu-overlay(type="button" tabindex="-1" aria-hidden="true")
+      .site-menu-panel
+        button.site-menu-close(type="button" aria-label="Đóng menu")
+          i.fa-solid.fa-xmark(aria-hidden="true")
+        ul.site-menu
           li
-            a(href="/") Trang chủ
+            a(href="/" aria-current=sitePath === "/" ? "page" : null) Trang chủ
           li
-            a(href="/search") Tất cả tour
-          each item in categoryList
+            a(href="/search" aria-current=sitePath === "/search" ? "page" : null) Tất cả tour
+          if categoryList.length
             li
-              a(href="/category/" + item.slug)= item.name
-              if item.children && item.children.length
-                button.submenu-toggle(type="button" aria-label="Xem nhóm thuộc " + item.name aria-expanded="false")
-                  i.fa-solid.fa-caret-down(aria-hidden="true")
-                ul
-                  each child in item.children
+              details.site-destinations
+                summary
+                  | Điểm đến
+                  i.fa-solid.fa-chevron-down(aria-hidden="true")
+                ul.site-destination-list
+                  each item in categoryList
+                    - const url = "/category/" + item.slug
                     li
-                      a(href="/category/" + child.slug)= child.name
+                      a(href=url aria-current=sitePath === url ? "page" : null)= item.name
+                      if item.children && item.children.length
+                        ul
+                          each child in item.children
+                            - const childUrl = "/category/" + child.slug
+                            li
+                              a(href=childUrl aria-current=sitePath === childUrl ? "page" : null)= child.name
           li
-            a(href="/#cam-nang") Cẩm nang
+            a(href="/cam-nang" aria-current=sitePath === "/cam-nang" ? "page" : null) Cẩm nang
           li
-            a(href="#lien-he") Liên hệ
-      .inner-cart
-        a(href="/cart" aria-label="Giỏ hàng")
-          img.brand-logo(alt="" src="/assets/images/Icon.svg")
-          span(mini-cart) 0
+            a(href="/order/lookup" aria-current=sitePath === "/order/lookup" ? "page" : null) Tra cứu đơn
+          li
+            a(href="/contact" aria-current=sitePath === "/contact" ? "page" : null) Liên hệ
+    a.site-cart(href="/cart" aria-label="Giỏ hàng" aria-current=sitePath === "/cart" ? "page" : null)
+      i.fa-solid.fa-cart-shopping(aria-hidden="true")
+      span(mini-cart aria-hidden="true") 0

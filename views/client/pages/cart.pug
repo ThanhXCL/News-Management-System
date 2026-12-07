@@ -6,9 +6,9 @@ block main
     .container
       .inner-wrap
         .inner-head
-          .inner-title Giỏ Hàng
-          a.inner-back(href="/")
-            | Quay lại mua hàng
+          h1.inner-title Giỏ hàng
+          a.inner-back(href="/search")
+            | Xem thêm tour
             i.fa-solid.fa-angle-right
         .inner-tour-list(cart-list aria-busy="true")
           p.inner-no-data Đang tải giỏ hàng…
@@ -18,9 +18,6 @@ block main
             .inner-price 
               span(cart-sub-total) 0
               span đ
-          .inner-item
-            .inner-label Giảm:
-            .inner-price -0đ
           .inner-item
             .inner-label Thanh toán:
             .inner-price-hl 
@@ -71,7 +68,9 @@ block main
                 label(for="methodMoney") Thanh toán tiền mặt khi đi tour
               .inner-item
                 input#methodMomo(value="momo" name="method" type="radio" disabled=!momoAvailable)
-                label(for="methodMomo") Ví MoMo#{momoAvailable ? "" : " (chưa khả dụng)"}
+                label(for="methodMomo") Ví MoMo#{momoMock ? " (giả lập)" : momoAvailable ? "" : " (chưa khả dụng)"}
+              if momoAvailable
+                p.cart-method-note(data-momo-limit hidden) MoMo áp dụng cho đơn từ 1.000 đ đến 50 triệu đ.
               if zaloAvailable
                 .inner-item
                   input#methodZaloPay(value="zalopay" name="method" type="radio")

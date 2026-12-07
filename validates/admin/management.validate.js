@@ -1,4 +1,5 @@
 const Joi = require("joi");
+const moment = require("moment");
 const { validate, objectId, phone, fullName, note } = require("../request.validate");
 const { permissionList, paymentStatusList, paymentMethodList, statusList } = require("../../config/variable.config");
 const Role = require("../../models/role.model");
@@ -37,7 +38,8 @@ module.exports.role = validate(Joi.object({
 }).required());
 module.exports.order = validate(Joi.object({
   fullName: fullName.required().label("họ tên"),
-  phone: phone.required().label("số điện thoại"),
+  phone: Joi.string().trim().max(30).required().label("số điện thoại"),
+  revision: Joi.string().isoDate().strict().label("phiên bản đơn hàng"),
   note: note.label("ghi chú"),
   status: Joi.string().valid(...values(statusList)).required().label("trạng thái đơn"),
   paymentMethod: Joi.string().valid(...values(paymentMethodList)).required().label("phương thức thanh toán"),
@@ -57,6 +59,11 @@ module.exports.website = validate(Joi.object({
   address: Joi.string().trim().max(300).allow("").label("địa chỉ"),
   logo: Joi.string().allow(""),
   favicon: Joi.string().allow(""),
+  featuredOfferEndsAt: Joi.string().allow("").custom((value, helpers) => {
+    const instant = moment.parseZone(value + "+07:00", "YYYY-MM-DDTHH:mmZ", true);
+    return instant.isValid() && instant.format("YYYY-MM-DDTHH:mm") === value
+      ? instant.toDate() : helpers.error("any.invalid");
+  }).label("thời điểm kết thúc ưu đãi"),
   categoryIdSection4: objectId.allow("").label("danh mục nổi bật thứ nhất"),
   categoryIdSection6: objectId.allow("").label("danh mục nổi bật thứ hai"),
 }).required());

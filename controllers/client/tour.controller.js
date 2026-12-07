@@ -1,7 +1,13 @@
+const { isObjectIdOrHexString } = require("mongoose");
 const Tour = require("../../models/tour.model");
 const City = require("../../models/city.model");
 const categoryHelper = require("../../helpers/category.helper");
 const moment = require("moment");
+const Departure = require("../../models/departure.model");
+const { expiredFeaturedIds, applyLegacyPrices } = require("../../helpers/featured-offer.helper");
+const { openDepartureFilter, isFutureDeparture } = require("../../helpers/departure-booking.helper");
+const { displayDate } = require("../../helpers/operations.helper");
+const photoCredits = require("../../public/assets/images/tours/credits.json");
 
 module.exports.detail = async (req, res) => {
   const slug = req.params.slug;
@@ -15,8 +21,7 @@ module.exports.detail = async (req, res) => {
     })
 
   if (!tourDetail) {
-    res.redirect("/");
-    return;
+    return res.status(404).render("client/pages/error-404", { pageTitle: "Không tìm thấy tour" });
   }
   // Hết Thông tin chi tiết tour
 
@@ -39,24 +44,29 @@ module.exports.detail = async (req, res) => {
   // End Breadcrumb 
 
   if (tourDetail.departureDate) {
-    tourDetail.departureDateFormat = moment(tourDetail.departureDate).format("DD/MM/YYYY");
+    tourDetail.departureDateFormat = moment(tourDetail.departureDate).utcOffset(7).format("DD/MM/YYYY");
   }
 
-  if (tourDetail.locations && tourDetail.locations.length > 0) {
-    const cityList = await City
-      .find({
-        _id: { $in: tourDetail.locations }
-      })
-      .sort({
-        name: "asc"
-      })
-
-    tourDetail.cityList = cityList;
-  }
-
+  const [managedDeparture, departures] = await Promise.all([
+    Departure.exists({ tourId: tourDetail.id }),
+    Departure.find({ tourId: tourDetail.id, ...openDepartureFilter(),
+      $or: [{ stockAdult: { $gt: 0 } }, { stockChildren: { $gt: 0 } }, { stockBaby: { $gt: 0 } }],
+    }).sort({ departureDate: 1 }).lean(),
+  ]);
+  const legacyBookable = !managedDeparture && isFutureDeparture(tourDetail.departureDate);
+  if (!managedDeparture) applyLegacyPrices(tourDetail, await expiredFeaturedIds(req.settingWebsiteInfo));
+  const bookingOffer = departures.find(row => String(row._id) === req.query.departure) || departures[0];
+  if (bookingOffer) tourDetail.departureDateFormat = displayDate(bookingOffer.departureDate);
+  const locationIds = (bookingOffer ? [bookingOffer.locationFrom] : (tourDetail.locations || []))
+    .filter(isObjectIdOrHexString);
+  tourDetail.cityList = await City.find({ _id: { $in: locationIds } }).select("name").sort({ name: 1 });
   res.render("client/pages/tour-detail", {
+    managedDeparture, legacyBookable, departures, bookingOffer, displayDate,
     pageTitle: tourDetail.name,
     breadcrumb: breadcrumb,
-    tourDetail: tourDetail
+    tourDetail,
+    photoCredits: [...new Set([tourDetail.avatar, ...(tourDetail.images || [])])]
+      .filter(image => Object.hasOwn(photoCredits, image))
+      .map(image => photoCredits[image]),
   });
 }
