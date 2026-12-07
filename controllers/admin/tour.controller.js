@@ -7,8 +7,10 @@ const moment = require('moment');
 const slugify = require('slugify');
 
 const { tourPrices, dateRange, escapeRegex, applyDatesAndCreator } = require("../../helpers/list-filter.helper");
+const { findAdminOffers } = require("../../helpers/catalog-filter.helper");
 const { paginate } = require("../../helpers/pagination.helper");
 const { isObjectIdOrHexString } = require("mongoose");
+const { passengers, operation } = require("../../helpers/operations.helper");
 
 module.exports.list = async (req, res) => {
   const find = { deleted: false };
@@ -20,21 +22,12 @@ module.exports.list = async (req, res) => {
   }
   if (isObjectIdOrHexString(query.category)) find.category = query.category;
   const price = tourPrices.find(item => item.value === query.price);
-  if (price) find.priceNewAdult = price.range;
   const departureDate = dateRange(query.departureFrom, query.departureTo);
-  if (departureDate) find.departureDate = departureDate;
-  const pagination = await paginate(Tour, find, query, { defaultSize: 6 });
+  const { pagination, rows: tourList } = await findAdminOffers(query, find, price?.range, departureDate);
   if (pagination.canonicalLink) return res.redirect(pagination.canonicalLink);
 
-  const tourList = await Tour
-    .find(find)
-    .sort({
-      position: "desc", _id: -1
-    })
-    .limit(pagination.limit)
-    .skip(pagination.skip)
-
   for (const item of tourList) {
+    item.id = String(item._id);
     if (item.createdBy) {
       const infoAccount = await AccountAdmin.findOne({
         _id: item.createdBy
@@ -214,7 +207,7 @@ module.exports.edit = async (req, res) => {
 module.exports.editPatch = async (req, res) => {
   try {
     const id = req.params.id;
-    const current = await Tour.findOne({ _id: id, deleted: false }).select("images updatedAt");
+    const current = await Tour.findOne({ _id: id, deleted: false }).select("images updatedAt priceAdult priceChildren priceBaby priceNewAdult priceNewChildren priceNewBaby stockAdult stockChildren stockBaby");
     if (!current) return res.status(404).json({ code: "error", message: "Tour không tồn tại." });
 
     const revision = req.body.revision || current.updatedAt;
@@ -261,7 +254,14 @@ module.exports.editPatch = async (req, res) => {
     }
     req.body.images = [...retained, ...uploaded];
 
-    const result = await Tour.updateOne({ _id: id, deleted: false, updatedAt: current.updatedAt }, req.body);
+    const changed = key => Object.hasOwn(req.body, key) && req.body[key] !== current[key];
+    const fields = [
+      ...(passengers.some(group => changed("price" + group) || changed("priceNew" + group)) ? ["giá"] : []),
+      ...(passengers.some(group => changed("stock" + group)) ? ["số chỗ"] : []),
+    ];
+    const modifications = { $set: req.body };
+    if (fields.length) modifications.$push = { operations: operation(req.account, "Cập nhật tour", fields.join(", ")) };
+    const result = await Tour.updateOne({ _id: id, deleted: false, updatedAt: current.updatedAt }, modifications);
     if (!result.matchedCount) {
       return res.status(409).json({ code: "error", message: "Tour vừa thay đổi. Hãy tải lại trang trước khi lưu." });
     }

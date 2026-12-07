@@ -1,0 +1,23 @@
+extends ../layouts/default.pug
+include ../mixins/list-pagination.pug
+
+block main
+    h1.box-title Nhật ký điều hành
+    if rows.length
+        .table-2.table-compact(tabindex="0" role="region" aria-label="Nhật ký điều hành")
+            table
+                thead
+                    tr
+                        each heading in ["Thời gian", "Người thực hiện", "Đối tượng", "Thao tác", "Nội dung"]
+                            th= heading
+                tbody
+                    each row in rows
+                        tr
+                            td= displayDate(row.entry.at)
+                            td= row.actor
+                            td #{row.kind} · #{row.kind === "Đợt khởi hành" ? displayDate(row.reference) : row.reference}
+                            td= row.entry.action
+                            td= row.entry.detail || "—"
+    else
+        p.admin-empty Chưa có thao tác được ghi nhận.
+    +listPagination(pagination, rows.length)

@@ -1,0 +1,53 @@
+extends ../layouts/default.pug
+include ../mixins/list-pagination.pug
+
+block main
+    .dashboard-head
+        h1.box-title Điều hành đợt khởi hành
+        if permissions.includes("tour-edit")
+            a.admin-primary-action(href=listUrl + "/new") Tạo đợt khởi hành
+    form.operations-filter(method="get")
+        label
+            span Tour
+            select(name="tourId")
+                option(value="") Tất cả tour
+                each tour in tours
+                    option(value=tour._id selected=String(tour._id) === query.tourId)= tour.name
+        label
+            span Trạng thái
+            select(name="status")
+                option(value="") Tất cả trạng thái
+                each label, value in states
+                    option(value=value selected=query.status === value)= label
+        label
+            span Từ ngày
+            input(type="date" name="startDate" value=query.startDate)
+        label
+            span Đến ngày
+            input(type="date" name="endDate" value=query.endDate)
+        button.admin-primary-action(type="submit") Lọc
+        a(href=listUrl) Xóa lọc
+    if rows.length
+        .table-2.table-compact(tabindex="0" role="region" aria-label="Danh sách đợt khởi hành")
+            table
+                thead
+                    tr
+                        each heading in ["Tour", "Giờ khởi hành", "Điểm đón", "Hướng dẫn viên", "Đã giữ", "Trạng thái", "Thao tác"]
+                            th= heading
+                tbody
+                    each row in rows
+                        tr
+                            td= row.tourName
+                            td= displayDate(row.departureDate)
+                            td= row.cityName
+                            td= row.guide || "Chưa phân công"
+                            td= bookedSeats(row)
+                            td= states[row.status]
+                            td.operations-actions
+                                if permissions.includes("order-view")
+                                    a(href=listUrl + "/" + row._id + "/roster") Danh sách khách
+                                if permissions.includes("tour-edit")
+                                    a(href=listUrl + "/" + row._id + "/edit") Sửa
+    else
+        p.admin-empty Chưa có đợt khởi hành phù hợp.
+    +listPagination(pagination, rows.length)

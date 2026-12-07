@@ -1,0 +1,48 @@
+extends ../layouts/default.pug
+
+block main
+    h1.box-title= pageTitle
+    .section-8
+        if message
+            p.operations-error(role="alert")= message
+        form(method="post" action=departure._id ? listUrl + "/" + departure._id + "/edit" : listUrl + "/new")
+            if departure.revision
+                input(type="hidden" name="revision" value=departure.revision)
+            .inner-group
+                label.inner-label(for="tourId") Tour
+                select#tourId(name="tourId" required)
+                    option(value="") Chọn tour
+                    each tour in tours
+                        option(value=tour._id selected=String(tour._id) === departure.tourId)= tour.name
+            .inner-group
+                label.inner-label(for="departureDate") Ngày giờ khởi hành (giờ Việt Nam)
+                input#departureDate(type="datetime-local" name="departureDate" value=departure.departureDate required)
+            .inner-group
+                label.inner-label(for="locationFrom") Thành phố đón
+                select#locationFrom(name="locationFrom" required)
+                    option(value="") Chọn điểm đón
+                    each city in cities
+                        option(value=city._id selected=String(city._id) === departure.locationFrom)= city.name
+            .inner-group
+                label.inner-label(for="pickupNote") Địa chỉ hoặc hướng dẫn đón
+                input#pickupNote(type="text" name="pickupNote" maxlength="250" value=departure.pickupNote)
+            .inner-group
+                label.inner-label(for="guide") Hướng dẫn viên
+                input#guide(type="text" name="guide" maxlength="120" value=departure.guide)
+            .inner-group
+                label.inner-label(for="status") Trạng thái
+                select#status(name="status" required)
+                    each label, state in states
+                        option(value=state selected=state === departure.status)= label
+            each group, index in passengers
+                - const label = ["Người lớn", "Trẻ em", "Em bé"][index]
+                .inner-group
+                    label.inner-label(for="capacity" + group) Sức chứa · #{label}
+                    input(type="number" id="capacity" + group name="capacity" + group value=(departure["capacity"+group] || 0) min="0" max="10000" required)
+                .inner-group
+                    label.inner-label(for="priceNew" + group) Giá (đ) · #{label}
+                    input(type="number" id="priceNew" + group name="priceNew" + group value=(departure["priceNew"+group] || 0) min="0" max="1000000000" required)
+            .inner-button.inner-two-col
+                button(type="submit") Lưu đợt khởi hành
+        .inner-back
+            a(href=listUrl) Quay lại danh sách

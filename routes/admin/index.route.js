@@ -9,6 +9,7 @@ const contactRoutes = require("./contact.route");
 const settingtRoutes = require("./setting.route");
 const profileRoutes = require("./profile.route");
 const uploadRoutes = require("./upload.route");
+const operationsRoutes = require("./operations.route");
 
 const authMiddleware = require("../../middlewares/admin/auth.middleware");
 
@@ -28,6 +29,7 @@ router.get('/', (req, res) => {
   const destination = pages.find(([permission]) => req.permissions.includes(permission));
   res.redirect(`/${pathAdmin}/${destination?.[1] || "profile/edit"}`);
 });
+router.use(operationsRoutes);
 router.use('/dashboard', allow("dashboard-view"), dashboardRoutes);
 router.use('/category', categoryRoutes);
 router.use('/tour', tourRoutes);

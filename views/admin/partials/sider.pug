@@ -1,7 +1,7 @@
 .sider-overlay
 nav.sider#admin-navigation(aria-label="Quản trị")
     - const base = "/" + pathAdmin
-    - const navigation = [{ path: "/dashboard", icon: "fa-gauge-high", label: "Tổng quan", permission: "dashboard-view" }, { path: "/tour/list", icon: "fa-map", label: "Quản lý tour", permission: "tour-view" }, { path: "/category/list", icon: "fa-layer-group", label: "Danh mục", permission: "category-view" }, { path: "/order/list", icon: "fa-receipt", label: "Đơn hàng", permission: "order-view" }, { path: "/user/list", icon: "fa-users", label: "Khách đặt tour", permission: "user-view" }, { path: "/contact/list", icon: "fa-envelope-open-text", label: "Đăng ký nhận tin", permission: "contact-view" }]
+    - const navigation = [{ path: "/dashboard", icon: "fa-gauge-high", label: "Tổng quan", permission: "dashboard-view" }, { path: "/tour/list", icon: "fa-map", label: "Quản lý tour", permission: "tour-view" }, { path: "/departure", icon: "fa-calendar-days", label: "Đợt khởi hành", permission: "tour-view" }, { path: "/operations/report", icon: "fa-chart-column", label: "Báo cáo theo đợt", permission: "dashboard-view" }, { path: "/category/list", icon: "fa-layer-group", label: "Danh mục", permission: "category-view" }, { path: "/order/list", icon: "fa-receipt", label: "Đơn hàng", permission: "order-view" }, { path: "/user/list", icon: "fa-users", label: "Khách đặt tour", permission: "user-view" }, { path: "/contact/requests", icon: "fa-envelope", label: "Yêu cầu liên hệ", permission: "contact-view" }, { path: "/contact/list", icon: "fa-envelope-open-text", label: "Đăng ký nhận tin", permission: "contact-view" }]
     - const visible = navigation.filter(item => permissions.includes(item.permission))
     if visible.length
         p.sider-heading Vận hành
@@ -13,6 +13,11 @@ nav.sider#admin-navigation(aria-label="Quản trị")
                         span= item.label
     p.sider-heading Hệ thống
     ul.inner-menu
+        if permissions.includes("role-manage")
+            li
+                a(href=base + "/operations/audit")
+                    i.fa-solid.fa-clock-rotate-left(aria-hidden="true")
+                    span Nhật ký điều hành
         if ["website-manage", "account-manage", "role-manage"].some(permission => permissions.includes(permission))
             li
                 a(href=base + "/setting/list")

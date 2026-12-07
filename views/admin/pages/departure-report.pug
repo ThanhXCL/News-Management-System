@@ -1,0 +1,34 @@
+extends ../layouts/default.pug
+include ../mixins/list-pagination.pug
+
+block main
+    h1.box-title Báo cáo theo đợt khởi hành
+    p.dashboard-description Doanh số tính trên đơn chưa hủy. Tiền đã thu là số ròng sau hoàn tiền. Đơn có nhiều tour được phân bổ theo giá trị từng dòng.
+    form.operations-filter(method="get")
+        label
+            span Khởi hành từ
+            input(type="date" name="startDate" value=query.startDate)
+        label
+            span Đến
+            input(type="date" name="endDate" value=query.endDate)
+        button.admin-primary-action(type="submit") Xem báo cáo
+    if rows.length
+        .table-2.table-compact(tabindex="0" role="region" aria-label="Chỉ số theo từng đợt")
+            table
+                thead
+                    tr
+                        each heading in ["Tour", "Khởi hành", "Số đơn", "Khách / sức chứa", "Lấp đầy", "Doanh số", "Đã thu"]
+                            th= heading
+                tbody
+                    each row in rows
+                        tr
+                            td= row.tourName
+                            td= displayDate(row.departureDate)
+                            td= row.orders
+                            td #{row.guests} / #{row.capacity}
+                            td= (row.capacity ? Math.round(100 * row.guests / row.capacity) : 0) + "%"
+                            td= row.sales.toLocaleString("vi-VN") + " đ"
+                            td= row.revenue.toLocaleString("vi-VN") + " đ"
+    else
+        p.admin-empty Chưa có đợt khởi hành trong khoảng đã chọn.
+    +listPagination(pagination, rows.length)

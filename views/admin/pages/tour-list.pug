@@ -37,7 +37,7 @@ block main
                         each category in categoryOptions
                             option(value=category.id)= category.name
                 .inner-item
-                    select(data-filter="price" aria-label="Mức giá người lớn")
+                    select(data-filter="price" aria-label="Giá bán người lớn theo lịch khởi hành")
                         option(value="") Mức giá người lớn
                         each price in priceOptions
                             option(value=price.value)= price.label
@@ -107,7 +107,7 @@ block main
                                     each label, index in passengerTypes
                                         .tour-metric
                                             span= label
-                                            strong= (passengerPrices[index] || 0).toLocaleString("vi-VN") + " đ"
+                                            strong= passengerPrices[index] == null ? "—" : passengerPrices[index].toLocaleString("vi-VN") + " đ"
                                 td.tour-stock
                                     .tour-metric-heading Số chỗ còn
                                     each label, index in passengerTypes
@@ -121,6 +121,8 @@ block main
                                         dl
                                             dt Vị trí
                                             dd= item.position == null ? "—" : item.position
+                                            dt Khởi hành
+                                            dd= item.departureDateFormat || "Chưa có lịch mở bán"
                                             dt Ngày tạo
                                             dd= [item.createdByFullName, item.createdAtFormat].filter(Boolean).join(" · ") || "—"
                                             dt Cập nhật
@@ -139,6 +141,8 @@ block main
                                 if bulkActions.length
                                     td.tour-actions
                                         .inner-buttons
+                                            a(href="/" + pathAdmin + "/departure?tourId=" + item.id aria-label="Xem đợt khởi hành " + item.name title="Đợt khởi hành")
+                                                i.fa-solid.fa-calendar-days(aria-hidden="true")
                                             if canEdit
                                                 a.inner-edit(href="/" + pathAdmin + "/tour/edit/" + item.id aria-label="Sửa tour " + item.name)
                                                     i.fa-regular.fa-pen-to-square(aria-hidden="true")

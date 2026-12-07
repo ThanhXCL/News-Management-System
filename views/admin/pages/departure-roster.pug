@@ -1,0 +1,54 @@
+extends ../layouts/default.pug
+
+block main
+    h1.box-title Danh sách khách khởi hành
+    .dashboard-panel
+        h2= (tour && tour.name) || "Tour đã lưu trữ"
+        p #{displayDate(departure.departureDate)} · #{(city && city.name) || "—"} · #{states[departure.status]}
+        if departure.pickupNote
+            p Điểm hẹn: #{departure.pickupNote}
+        p Hướng dẫn viên: #{departure.guide || "Chưa phân công"}
+        p #{totals.orders} đơn · #{totals.guests} khách · #{bookedSeats(departure)} chỗ đã giữ
+        a(href=listUrl) Quay lại danh sách
+    - const feedback = { saved: "Đã lưu danh sách khách.", stale: "Đơn vừa thay đổi. Hãy kiểm tra rồi thử lại.", invalid: "Số tên không được vượt quá khách đã đặt. Mỗi tên tối đa 120 ký tự." }
+    if typeof guestUpdate === "string" && Object.hasOwn(feedback, guestUpdate)
+        p(role="status")= feedback[guestUpdate]
+    if totals.roster.length
+        .table-2.table-compact(tabindex="0" role="region" aria-label="Khách theo đợt")
+            table
+                thead
+                    tr
+                        each heading in ["Mã đơn", "Người đặt", "Điện thoại", "Người lớn", "Trẻ em", "Em bé", "Đã thu phân bổ", "Tên hành khách"]
+                            th= heading
+                tbody
+                    each row in totals.roster
+                        tr
+                            td
+                                if permissions.includes("order-edit")
+                                    a(href="/admin/order/edit/" + row.order._id)= row.order.code
+                                else
+                                    = row.order.code
+                            td= row.order.fullName
+                            td= row.order.phone
+                            each group in passengers
+                                td= row.item["quantity"+group] || 0
+                            td= row.paid.toLocaleString("vi-VN") + " đ"
+                            td
+                                if row.item.guestNames && row.item.guestNames.length
+                                    ul
+                                        each name in row.item.guestNames
+                                            li= name
+                                else
+                                    span Chưa nhập
+                                if permissions.includes("order-edit")
+                                    details
+                                        summary Sửa danh sách
+                                        form.operations-guests(method="post" action=listUrl + "/" + departure._id + "/roster")
+                                            input(type="hidden" name="orderId" value=row.order._id)
+                                            input(type="hidden" name="revision" value=row.order.updatedAt.toISOString())
+                                            label
+                                                span Mỗi người một dòng
+                                                textarea(name="guestNames" rows="3")= (row.item.guestNames || []).join("\n")
+                                            button(type="submit") Lưu tên
+    else
+        p.admin-empty Đợt này chưa có khách đặt.
