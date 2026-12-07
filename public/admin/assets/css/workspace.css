@@ -110,8 +110,8 @@ body { color: var(--workspace-ink); }
     font-size: 14px;
 }
 .dashboard-metrics {
-    display: grid;
-    grid-template-columns: repeat(auto-fit, minmax(min(100%, 185px), 1fr));
+    display: flex;
+    flex-wrap: wrap;
     gap: 14px;
 }
 .dashboard-metric, .dashboard-panel {
@@ -122,11 +122,14 @@ body { color: var(--workspace-ink); }
 }
 .dashboard-metric {
     display: flex;
+    flex: 1 1 185px;
     align-items: center;
     gap: 12px;
     min-width: 0;
     padding: 15px;
 }
+.dashboard-metric-currency { flex: 2 1 290px; }
+.dashboard-metric-currency .dashboard-metric-value { white-space: nowrap; }
 .dashboard-metric-icon {
     display: grid;
     flex: 0 0 40px;
@@ -233,16 +236,19 @@ body { color: var(--workspace-ink); }
     .header .inner-logo .admin-brand { gap: 6px; font-size: 15px; }
     .header .inner-logo .admin-brand .admin-brand-mark { width: 28px; height: 28px; }
     .admin-public-link { display: none; }
-    .dashboard-metrics { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
-    .dashboard-metric { gap: 7px; padding: 10px; }
-    .dashboard-metric-icon { flex-basis: 30px; height: 30px; font-size: 14px; }
-    .dashboard-metric-label { font-size: 12px; }
+    .dashboard-metrics { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+    .dashboard-metric-currency { grid-column: 1 / -1; }
+    .dashboard-metric { gap: 10px; padding: 12px; }
+    .dashboard-metric-icon { flex-basis: 34px; height: 34px; font-size: 15px; }
     .dashboard-panel .inner-chart { height: 235px; }
     .tour-records tbody tr:nth-child(even) { background: #fff; }
 }
 
 @media (max-width: 420px) {
-    .dashboard-metric-currency { grid-column: 1 / -1; }
+    .dashboard-metrics { grid-template-columns: minmax(0, 1fr); }
+    .dashboard-metric { gap: 12px; padding: 14px; }
+    .dashboard-metric-icon { flex-basis: 36px; height: 36px; }
+    .dashboard-metric-value { font-size: 20px; }
 }
 
 .operations-filter {
