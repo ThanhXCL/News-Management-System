@@ -1,11 +1,12 @@
 extends ../layouts/default.pug
 include ../mixins/order-table.pug
+include ../mixins/list-pagination.pug
 
 block main
     .dashboard-head
         div
             h1.box-title Tổng quan
-            p.dashboard-description Theo dõi đơn hàng và doanh thu của VietTravel.
+            p.dashboard-description= systemName
             if overview.demoOrders
                 p.dashboard-demo-note Đang có #{overview.demoOrders} đơn mẫu trong số liệu.
         if permissions.includes("tour-create")
@@ -35,7 +36,8 @@ block main
         .inner-head
             div
                 h2.inner-title#revenue-heading Doanh thu theo tháng
-                p.dashboard-description So sánh với tháng liền trước.
+                p.dashboard-description Tiền thu ròng theo ngày, so sánh với tháng liền trước.
+                a.dashboard-link(href="/" + pathAdmin + "/operations/report") Báo cáo theo đợt khởi hành
             .inner-filter.revenue-period
                 - const reportDate = new Date()
                 .revenue-period-field
@@ -53,9 +55,10 @@ block main
             canvas#revenue-chart(role="img" aria-label="Biểu đồ doanh thu theo ngày")
 
     if permissions.includes("order-view")
-        section.section-3.dashboard-panel(aria-labelledby="recent-orders-heading")
+        section#recent-orders.section-3.dashboard-panel(aria-labelledby="recent-orders-heading")
             .dashboard-panel-heading
                 h2.inner-title#recent-orders-heading Đơn hàng mới
                 a.dashboard-link(href="/" + pathAdmin + "/order/list") Xem tất cả đơn hàng
             .table-1.mobile-records
                 +orderTable(recentOrders, false)
+            +listPagination(recentOrdersPagination, recentOrders.length, "#recent-orders")

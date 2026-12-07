@@ -1,9 +1,10 @@
 const AccountAdmin = require("../../models/account-admin.model");
 const Order = require("../../models/order.model");
 const { formatOrder } = require("../../helpers/order-view.helper");
+const { pageOptions, paginationFor } = require("../../helpers/pagination.helper");
 
 module.exports.dashboard = async (req, res) => {
-  const [totalAdmin, [totals], recentOrders] = await Promise.all([
+  const [totalAdmin, [totals]] = await Promise.all([
     AccountAdmin.countDocuments({ deleted: false }),
     Order.aggregate([
       { $match: { deleted: false } },
@@ -13,13 +14,26 @@ module.exports.dashboard = async (req, res) => {
         demoOrders: { $sum: { $cond: [{ $eq: ["$isDemo", true] }, 1, 0] } },
         totalSales: { $sum: { $cond: [{ $ne: ["$status", "cancel"] }, "$total", 0] } },
         pendingOrder: { $sum: { $cond: [{ $eq: ["$status", "initial"] }, 1, 0] } },
-        totalRevenue: { $sum: { $cond: [{ $eq: ["$paymentStatus", "paid"] }, "$total", 0] } },
+        totalRevenue: { $sum: { $ifNull: ["$paidAmount", { $cond: [{ $eq: ["$paymentStatus", "paid"] }, "$total", 0] }] } },
       } },
     ]),
-    req.permissions.includes("order-view")
-      ? Order.find({ deleted: false }).sort({ createdAt: -1, _id: -1 }).limit(5)
-      : [],
   ]);
+  let recentOrders = [];
+  let recentOrdersPagination;
+
+  if (req.permissions.includes("order-view")) {
+    recentOrdersPagination = paginationFor(totals?.totalOrder || 0, pageOptions(req.query, { defaultSize: 5 }));
+    if (recentOrdersPagination.canonicalLink) {
+      return res.redirect(recentOrdersPagination.canonicalLink + "#recent-orders");
+    }
+    if (recentOrdersPagination.totalRecord) {
+      recentOrders = await Order.find({ deleted: false })
+        .sort({ createdAt: -1, _id: -1 })
+        .skip(recentOrdersPagination.skip)
+        .limit(recentOrdersPagination.limit);
+    }
+  }
+
   res.render("admin/pages/dashboard", {
     pageTitle: "Tổng quan",
     overview: {
@@ -31,6 +45,7 @@ module.exports.dashboard = async (req, res) => {
       totalRevenue: totals?.totalRevenue || 0,
     },
     recentOrders: recentOrders.map(formatOrder),
+    recentOrdersPagination,
   });
 };
 
@@ -40,10 +55,23 @@ function startOfMonth(year, month) {
 
 async function paidRevenue(year, month, days) {
   const rows = await Order.aggregate([
-    { $match: { deleted: false, paymentStatus: "paid" } },
-    { $addFields: { collectedAt: { $ifNull: ["$paidAt", "$createdAt"] } } },
-    { $match: { collectedAt: { $gte: startOfMonth(year, month), $lt: startOfMonth(year, month + 1) } } },
-    { $group: { _id: { $dayOfMonth: { date: "$collectedAt", timezone: "+07:00" } }, total: { $sum: "$total" } } },
+    { $match: { deleted: false, $or: [{ paymentStatus: "paid" }, { "paymentEntries.0": { $exists: true } }] } },
+    { $project: { movements: {
+      $cond: [
+        { $gt: [{ $size: { $ifNull: ["$paymentEntries", []] } }, 0] },
+        { $concatArrays: [
+          [{ at: "$paymentOpening.at", value: "$paymentOpening.amount" }],
+          { $map: { input: "$paymentEntries", as: "entry", in: {
+            at: "$$entry.at",
+            value: { $cond: [{ $eq: ["$$entry.kind", "receipt"] }, "$$entry.amount", { $multiply: [-1, "$$entry.amount"] }] },
+          } } },
+        ] },
+        [{ at: { $ifNull: ["$paidAt", "$createdAt"] }, value: "$total" }],
+      ],
+    } } },
+    { $unwind: "$movements" },
+    { $match: { "movements.at": { $gte: startOfMonth(year, month), $lt: startOfMonth(year, month + 1) } } },
+    { $group: { _id: { $dayOfMonth: { date: "$movements.at", timezone: "+07:00" } }, total: { $sum: "$movements.value" } } },
   ]);
   const values = new Map(rows.map(row => [row._id, row.total]));
   return days.map(day => values.get(day) || 0);
