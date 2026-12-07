@@ -1,0 +1,37 @@
+extends ../layouts/default.pug
+include ../mixins/list-pagination.pug
+
+block main
+    h1.box-title Yêu cầu liên hệ
+    .section-4
+        .inner-wrap
+            .inner-item
+                select(data-filter="topic" aria-label="Chủ đề")
+                    option(value="") Tất cả chủ đề
+                    each label, key in topics
+                        option(value=key)= label
+            .inner-item
+                input(type="date" filter-start-date aria-label="Ngày gửi từ")
+                span –
+                input(type="date" filter-end-date aria-label="Ngày gửi đến")
+            button.inner-item.inner-reset(type="button" filter-reset) Xóa bộ lọc
+
+    .section-5
+        .inner-wrap
+            .inner-search
+                i.fa-solid.fa-magnifying-glass(aria-hidden="true")
+                input(type="search" placeholder="Tên, email hoặc số điện thoại" aria-label="Tìm yêu cầu liên hệ" search)
+
+    each request in requests
+        article.dashboard-panel.contact-request
+            .dashboard-panel-heading
+                div
+                    h2.inner-title= request.fullName
+                    p.dashboard-description #{topics[request.topic] || request.topic} · #{displayDate(request.createdAt)}
+                a.dashboard-link(href="mailto:" + request.email)= request.email
+            if request.phone
+                p Số điện thoại: #{request.phone}
+            p.contact-request-message= request.message
+    else
+        p.admin-empty Chưa có yêu cầu liên hệ phù hợp.
+    +listPagination(pagination, requests.length)

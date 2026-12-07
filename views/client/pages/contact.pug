@@ -1,0 +1,68 @@
+extends ../layouts/default.pug
+
+block main
+  .container.contact-page
+    nav.tour-detail-crumb(aria-label="Đường dẫn")
+      ol
+        li
+          a(href="/") Trang chủ
+        li
+          span(aria-current="page") Liên hệ
+    header.contact-heading
+      h1 Liên hệ
+      p Cần tư vấn chọn tour, thay đổi lịch hoặc hỗ trợ thanh toán? Gửi yêu cầu để đội ngũ hỗ trợ liên hệ lại.
+    .contact-grid
+      section.contact-form-panel(aria-labelledby="contact-form-title")
+        h2#contact-form-title Gửi yêu cầu
+        if sent
+          p.contact-success(role="status") Đã gửi yêu cầu. Đội ngũ hỗ trợ sẽ phản hồi qua thông tin bạn đã cung cấp.
+        if error
+          p.contact-error(role="alert")= error
+        form.contact-form(method="post" action="/contact")
+          .contact-field
+            label(for="contact-name") Họ và tên
+            input#contact-name(name="fullName" value=values.fullName required minlength="2" maxlength="100" autocomplete="name")
+          .contact-field
+            label(for="contact-email") Email
+            input#contact-email(name="email" type="email" value=values.email required maxlength="254" autocomplete="email")
+          .contact-field
+            label(for="contact-phone") Số điện thoại (không bắt buộc)
+            input#contact-phone(name="phone" type="tel" value=values.phone maxlength="20" autocomplete="tel")
+          .contact-field
+            label(for="contact-topic") Chủ đề
+            select#contact-topic(name="topic" required)
+              option(value="") Chọn chủ đề
+              each label, key in topics
+                option(value=key selected=values.topic === key)= label
+          .contact-field.contact-wide
+            label(for="contact-message") Nội dung
+            textarea#contact-message(name="message" required minlength="10" maxlength="2000" rows="5" aria-describedby="contact-message-help")= values.message
+            small#contact-message-help Nếu đã đặt tour, bạn có thể ghi mã đơn để được hỗ trợ.
+          div(hidden aria-hidden="true")
+            label(for="contact-website") Website
+            input#contact-website(name="website" tabindex="-1" autocomplete="off")
+          .contact-wide
+            button.guide-action.contact-submit(type="submit") Gửi yêu cầu
+
+      aside.contact-info-panel(aria-labelledby="contact-support-title")
+        h2#contact-support-title Kênh hỗ trợ
+        - const { phone: supportPhone, email: supportEmail, address: supportAddress } = settingWebsiteInfo
+        if supportPhone || supportEmail || supportAddress
+          address.contact-methods
+            if supportPhone
+              div
+                i.fa-solid.fa-phone(aria-hidden="true")
+                a(href="tel:" + supportPhone.replace(/[^+0-9]/g, ""))= supportPhone
+            if supportEmail
+              div
+                i.fa-solid.fa-envelope(aria-hidden="true")
+                a(href="mailto:" + supportEmail)= supportEmail
+            if supportAddress
+              div
+                i.fa-solid.fa-location-dot(aria-hidden="true")
+                span= supportAddress
+        else
+          p Bạn có thể gửi yêu cầu qua biểu mẫu trên trang này.
+        a.contact-lookup(href="/order/lookup")
+          | Tra cứu đơn đã đặt
+          i.fa-solid.fa-arrow-right(aria-hidden="true")
