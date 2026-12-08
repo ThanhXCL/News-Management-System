@@ -651,9 +651,16 @@
 }
 
 .home-international-banner img {
+    opacity: 0;
     z-index: -2;
     object-fit: cover;
     object-position: center 54%;
+}
+
+.home-international-banner img.is-active { opacity: 1; }
+
+@media (prefers-reduced-motion: no-preference) {
+    .home-international-banner img { transition: opacity .6s ease; }
 }
 
 .home-international-banner::after {

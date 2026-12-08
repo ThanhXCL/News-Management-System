@@ -142,8 +142,10 @@ block main
                 span= category.name
     if internationalCategory
       section.container.home-international(aria-labelledby="home-international-title")
-        .home-international-banner
-          img(src=internationalCategory.avatar && !internationalCategory.avatar.includes("logo-viettravel") ? internationalCategory.avatar : "/assets/images/banner-2.png" alt="" loading="lazy")
+        .home-international-banner(data-home-carousel)
+          - const destinations = ["nhat-ban-tokyo-phu-si-va-kyoto", "y-rome-florence-va-venice", "ai-cap-cairo-giza-va-luxor", "hoa-ky-california-va-grand-canyon"]
+          each destination, index in destinations
+            img(data-carousel-slide class=index === 0 ? "is-active" : "" src="/assets/images/tours/" + destination + ".jpg" alt="" loading="lazy")
           .home-international-copy
             h2#home-international-title Tour nước ngoài
             p Khám phá hành trình qua châu Á, châu Âu, châu Phi và châu Mỹ.
