@@ -1684,6 +1684,7 @@ button {
     font-weight: 500;
 }
 .tour-records .tour-metric strong {
+    font-weight: 600;
     font-variant-numeric: tabular-nums;
 }
 .tour-photo-empty {
