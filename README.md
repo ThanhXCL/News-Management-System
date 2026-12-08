@@ -60,3 +60,9 @@ Trình duyệt quay về trang đơn hàng để xem trạng thái. Máy chủ �
 Chạy `npm test` khi MongoDB local đang chạy. Có thể đặt `TEST_MONGODB_URI` cho máy chủ kiểm thử riêng. Bộ kiểm thử tạo database tạm, kiểm tra các luồng đặt tour, tình trạng đơn, số chỗ, lọc giá, ưu đãi và MoMo giả lập, rồi dọn dữ liệu tạm sau khi chạy.
 
 [Tài liệu MoMo](https://developers.momo.vn/v3/vi/docs/payment/api/wallet/onetime/) · [Tài liệu VNPay](https://sandbox.vnpayment.vn/apis/docs/thanh-toan-pay/pay.html) · [Tài liệu ZaloPay](https://docs.zalopay.vn/vi/docs/specs/callback-api/)
+
+## Chat tư vấn tour
+
+Khung **Chat tư vấn** xuất hiện trên các trang khách. Khi chưa có khóa OpenAI, chat tra cứu các tour đang mở bán từ MongoDB, hỗ trợ giới hạn ngân sách cơ bản và dẫn khách tới trang tra cứu đơn hoặc Liên hệ khi cần.
+
+Đặt `OPENAI_API_KEY` trong `.env` và khởi động lại để bật trả lời bằng AI. `OPENAI_MODEL` mặc định là `gpt-6.1-terra`. Khóa nằm ở máy chủ. Chat chỉ truy vấn catalog công khai và gửi câu hỏi đã lọc các định dạng liên hệ phổ biến cùng các tour phù hợp tới OpenAI. Ứng dụng dùng `store: false` cho Responses API và chuyển về tra cứu tự động nếu dịch vụ AI không phản hồi.

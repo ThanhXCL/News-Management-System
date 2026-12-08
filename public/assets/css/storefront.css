@@ -947,3 +947,131 @@
 .lookup-help { margin-top: 18px; color: #514361; font-size: 14px; }
 .lookup-help a { margin-inline-start: 6px; color: var(--color-primary); text-decoration: underline; }
 .receipt-code-row { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 12px; }
+
+.tour-chat {
+    position: fixed;
+    z-index: 28;
+    right: calc(66px + env(safe-area-inset-right, 0px));
+    bottom: max(16px, env(safe-area-inset-bottom));
+}
+.tour-chat-launch {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    min-height: 44px;
+    padding: 10px 14px;
+    border: 1px solid #8c67ce;
+    border-radius: 14px;
+    background: #4914a9;
+    color: #fff;
+    font: inherit;
+    font-weight: 750;
+    box-shadow: 0 5px 16px #26104d33;
+    cursor: pointer;
+}
+.tour-chat-launch:hover { background: #371080; }
+.tour-chat-panel {
+    position: fixed;
+    right: max(16px, env(safe-area-inset-right));
+    bottom: calc(72px + env(safe-area-inset-bottom, 0px));
+    display: flex;
+    flex-direction: column;
+    width: min(375px, calc(100vw - 32px));
+    max-height: min(570px, calc(100dvh - 90px));
+    min-height: 0;
+    overflow: auto;
+    border: 1px solid #e1d6ef;
+    border-radius: 16px;
+    background: #fff;
+    color: #241536;
+    box-shadow: 0 12px 34px #28124633;
+}
+.tour-chat [hidden] { display: none; }
+.tour-chat-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    flex-shrink: 0;
+    gap: 10px;
+    padding: 9px 12px 9px 15px;
+    color: #fff;
+    background: #4914a9;
+}
+.tour-chat-head h2 { margin: 0; font-size: 17px; }
+.tour-chat-head button, .tour-chat-form button {
+    display: inline-grid;
+    place-items: center;
+    min-width: 42px;
+    min-height: 42px;
+    border: 0;
+    border-radius: 8px;
+    background: #632ec2;
+    color: #fff;
+    cursor: pointer;
+}
+.tour-chat-form button:disabled { opacity: .55; cursor: wait; }
+.tour-chat-transcript {
+    display: flex;
+    flex-direction: column;
+    gap: 7px;
+    min-height: 75px;
+    max-height: 330px;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    padding: 12px;
+}
+.tour-chat-bubble {
+    align-self: flex-start;
+    margin: 0;
+    padding: 8px 11px;
+    border-radius: 9px;
+    background: #f4eefc;
+    font-size: 14px;
+    line-height: 1.5;
+    white-space: pre-wrap;
+    overflow-wrap: anywhere;
+}
+.tour-chat-user { align-self: flex-end; background: #4914a9; color: #fff; }
+.tour-chat-card {
+    border: 1px solid #e5dcf1;
+    border-radius: 8px;
+    padding: 8px 10px;
+    color: #49237e;
+    font-size: 14px;
+    font-weight: 700;
+}
+.tour-chat-card small {
+    display: block;
+    margin-top: 4px;
+    color: #635670;
+    font-size: 12px;
+    font-weight: 500;
+}
+.tour-chat-links, .tour-chat-quick { display: flex; flex-wrap: wrap; gap: 6px; }
+.tour-chat-links a { color: var(--color-primary); text-decoration: underline; font-size: 13px; }
+.tour-chat-quick { padding: 0 12px 10px; }
+.tour-chat-quick button {
+    padding: 6px 8px;
+    border: 1px solid #e0d5ee;
+    border-radius: 7px;
+    background: #fff;
+    color: #49237e;
+    font: inherit;
+    font-size: 12px;
+    cursor: pointer;
+}
+.tour-chat-quick button:hover, .tour-chat-card:hover { background: #f4eefc; }
+.tour-chat-form { padding: 10px 12px 0; border-top: 1px solid #ebe4f3; }
+.tour-chat-label { display: block; margin-bottom: 5px; font-size: 13px; font-weight: 700; }
+.tour-chat-input-row { display: flex; gap: 6px; }
+.tour-chat-input-row input {
+    flex: 1;
+    min-width: 0;
+    border: 1px solid #d9c9ee;
+    border-radius: 8px;
+    padding: 6px 8px;
+    font: inherit;
+    font-size: 16px;
+}
+.tour-chat-note { margin: 7px 12px 10px; color: #635670; font-size: 12px; }
+.tour-chat :is(a, button, input, [tabindex]):focus-visible { outline: 2px solid #8146d9; outline-offset: 2px; }

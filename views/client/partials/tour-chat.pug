@@ -1,0 +1,22 @@
+aside.tour-chat(data-tour-chat aria-label="Hỗ trợ khách hàng")
+  button.tour-chat-launch(type="button" data-chat-toggle aria-expanded="false" aria-controls="tour-chat-panel")
+    i.fa-regular.fa-comments(aria-hidden="true")
+    span Chat tư vấn
+  section#tour-chat-panel.tour-chat-panel(aria-labelledby="tour-chat-title" hidden)
+    header.tour-chat-head
+      h2#tour-chat-title Tư vấn tour
+      button(type="button" data-chat-close aria-label="Đóng chat")
+        i.fa-solid.fa-xmark(aria-hidden="true")
+    .tour-chat-transcript(data-chat-log role="log" aria-label="Nội dung trò chuyện" aria-live="polite" tabindex="0")
+      p.tour-chat-bubble Mình có thể giúp bạn tìm tour, xem giá và lịch khởi hành.
+    .tour-chat-quick(data-chat-quick aria-label="Câu hỏi gợi ý")
+      button(type="button") Tour miền Bắc
+      button(type="button") Tour dưới 5 triệu
+      button(type="button") Tra cứu đơn
+    form.tour-chat-form(data-chat-form)
+      label.tour-chat-label(for="tour-chat-input") Câu hỏi của bạn
+      .tour-chat-input-row
+        input#tour-chat-input(name="message" maxlength="500" autocomplete="off" required placeholder="Ví dụ: Tour Phú Quốc còn chỗ không?")
+        button(type="submit" aria-label="Gửi câu hỏi")
+          i.fa-solid.fa-paper-plane(aria-hidden="true")
+    p.tour-chat-note Không gửi số điện thoại, mã đơn hoặc thông tin thanh toán.
