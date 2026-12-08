@@ -137,6 +137,7 @@ async function fixtures() {
   assert.match(await home.text(), /class="product-detail-link"[^>]*href="\/tour\/detail\/[^"]+"/);
   const tourPage = await check(base, "/tour/detail/" + managed.slug + "?departure=" + secondSlot.id, 200);
   const detailText = await tourPage.text();
+  assert.match(detailText, /data-book-now[^>]*>Đặt tour ngay/);
   assert.match(detailText, /<h1 id="tour-name">Test Managed<\/h1>/);
   assert.match(detailText, /Ảnh chuyến đi/);
   assert.match(detailText, /Lịch trình tour/);
@@ -317,7 +318,9 @@ async function fixtures() {
   assert.equal((await Departure.findById(slot.id)).stockAdult,3);
   await place(checkout(past),400);
   const stalePage = await check(base,'/tour/detail/'+past.slug,200);
-  assert.match(await stalePage.text(),/Tour đã đóng đặt chỗ/);
+  const stalePageHtml = await stalePage.text();
+  assert.match(stalePageHtml, /Tour đã đóng đặt chỗ/);
+  assert.doesNotMatch(stalePageHtml, /data-book-now/);
   const pendingResult = await (await place(checkout(legacy))).json();
   const pending = await Order.findOne({code:pendingResult.orderCode});
   await edit(pending,'done','unpaid',409);

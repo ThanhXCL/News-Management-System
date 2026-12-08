@@ -401,9 +401,11 @@ if (tourInfo) {
 }
 
 const bookingBox = document.querySelector(".box-tour-detail");
-const bookingButton = bookingBox?.querySelector(".inner-button-add-cart");
+const bookingButton = bookingBox?.querySelector(".tour-add-to-cart");
 if (bookingButton) {
-    const button = bookingButton;
+    const bookNow = bookingBox.querySelector("[data-book-now]");
+    const departureSelect = bookingBox.querySelector("#departure");
+    departureSelect?.addEventListener("change", () => departureSelect.form.requestSubmit());
     const bookingLocation = bookingBox.querySelector("[name='locationFrom']");
     const inputs = [...bookingBox.querySelectorAll("[input-quantity]")];
     function updateTotal() {
@@ -415,8 +417,8 @@ if (bookingButton) {
         }
         bookingBox.querySelector("[total-price]").textContent = formatAmount(amount);
     }
-    const tourId = button.getAttribute("tour-id");
-    const departureId = button.dataset.departureId || undefined;
+    const tourId = bookingButton.getAttribute("tour-id");
+    const departureId = bookingButton.dataset.departureId || undefined;
     const identity = cartKey({ tourId, departureId });
     const existing = readCart().find(item => cartKey(item) === identity);
     if (existing) {
@@ -425,7 +427,8 @@ if (bookingButton) {
     }
     updateTotal();
     for (const field of inputs) field.addEventListener("input", updateTotal);
-    button.addEventListener("click", () => {
+    function saveBooking(goToCheckout) {
+        updateTotal();
         const item = { tourId, departureId, locationFrom: bookingLocation.value, checked: true,
             name: document.querySelector("#tour-name")?.textContent };
         for (const field of inputs) item[field.name] = Number(field.value) || 0;
@@ -439,8 +442,14 @@ if (bookingButton) {
             notify.error("Trình duyệt không lưu được giỏ hàng. Hãy kiểm tra cài đặt lưu trữ của trang.");
             return;
         }
-        notify.success("Đã thêm tour vào giỏ hàng.");
-    });
+        if (goToCheckout) {
+            window.location.assign("/cart?" + new URLSearchParams({ buy: identity }));
+        } else {
+            notify.success("Đã thêm tour vào giỏ hàng.");
+        }
+    }
+    bookingButton.addEventListener("click", () => saveBooking(false));
+    bookNow.addEventListener("click", () => saveBooking(true));
 }
 
 const newsletter = document.querySelector("#email-form");
@@ -468,6 +477,13 @@ if (newsletter) {
 
 const pageCart = document.querySelector("[page-cart]");
 if (pageCart) {
+    const directBooking = new URLSearchParams(window.location.search).get("buy");
+    if (directBooking !== null) {
+        pageCart.querySelector(".inner-title").textContent = "Đặt tour";
+        const back = pageCart.querySelector(".inner-back");
+        back.href = "/cart";
+        back.textContent = "Về giỏ hàng";
+    }
     const list = pageCart.querySelector("[cart-list]");
     const checkout = document.querySelector("[data-checkout]");
     const form = checkout.querySelector("#order-form");
@@ -508,7 +524,7 @@ if (pageCart) {
         const id = html(cartKey(item));
         const controls = '<div class="inner-actions"><button type="button" class="inner-delete" data-remove="' + id +
             '" aria-label="Xóa tour khỏi giỏ">×</button>' +
-            (item.unavailable ? "" : '<input class="inner-check" type="checkbox" data-select aria-label="Chọn tour để đặt"' +
+            (item.unavailable || directBooking !== null ? "" : '<input class="inner-check" type="checkbox" data-select aria-label="Chọn tour để đặt"' +
                 (item.checked ? " checked" : "") + ">") + "</div>";
         if (item.unavailable) {
             const name = html(item.name || "Tour trong giỏ");
@@ -544,13 +560,16 @@ if (pageCart) {
 
     function draw() {
         list.innerHTML = state.items.length ? state.items.map(renderItem).join("") :
-            '<p class="inner-no-data">Giỏ hàng của bạn đang trống. <a href="/search">Xem các tour</a></p>';
+            directBooking !== null
+                ? '<p class="inner-no-data">Chưa có tour để đặt. <a href="/cart">Về giỏ hàng</a></p>'
+                : '<p class="inner-no-data">Giỏ hàng của bạn đang trống. <a href="/search">Xem các tour</a></p>';
         checkout.hidden = !state.items.some(isAvailable);
         drawAmounts();
     }
 
     async function refreshCart(message) {
-        const saved = readCart();
+        const saved = directBooking === null ? readCart() :
+            readCart().filter(item => cartKey(item) === directBooking).map(item => ({ ...item, checked: true }));
         state.loading = true;
         list.setAttribute("aria-busy", "true");
         if (message) {

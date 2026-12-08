@@ -124,7 +124,9 @@ block main
               strong
                 span(total-price)= startingTotal.toLocaleString("vi-VN")
                 |  đ
-            button.inner-button-add-cart(type="button" tour-id=tourDetail.id data-departure-id=(bookingOffer && bookingOffer._id)) Thêm vào giỏ hàng
+            .tour-booking-actions
+              button.inner-button-add-cart(type="button" data-book-now) Đặt tour ngay
+              button.inner-button-add-cart.tour-add-to-cart(type="button" tour-id=tourDetail.id data-departure-id=(bookingOffer && bookingOffer._id)) Thêm vào giỏ hàng
             a.tour-cart-link(href="/cart") Xem giỏ hàng
           else
             p.tour-booking-unavailable= managedDeparture ? "Chưa có đợt khởi hành đang mở bán." : legacyBookable ? "Tour này hiện đã hết chỗ." : "Tour đã đóng đặt chỗ."

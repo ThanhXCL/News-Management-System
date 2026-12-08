@@ -10,6 +10,7 @@ block main
           a.inner-back(href="/search")
             | Xem thêm tour
             i.fa-solid.fa-angle-right
+        p.cart-update-notice(data-cart-update role="status" hidden)
         .inner-tour-list(cart-list aria-busy="true")
           p.inner-no-data Đang tải giỏ hàng…
         .inner-list-price

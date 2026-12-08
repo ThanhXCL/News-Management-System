@@ -816,7 +816,14 @@
     padding: 14px 0;
 }
 .tour-booking-total strong { color: var(--color-primary); font-size: 20px; }
+.tour-booking-actions { display: grid; gap: 8px; }
 .tour-detail-page .inner-button-add-cart { margin-top: 0; min-height: 44px; }
+.tour-detail-page .tour-add-to-cart {
+    border: 1px solid #d7c6ed;
+    background: #fff;
+    color: var(--color-primary);
+}
+.tour-detail-page .tour-add-to-cart:hover { background: #f5eefc; }
 .tour-cart-link { display: block; margin-top: 12px; text-align: center; color: var(--color-primary); font-weight: 700; }
 .tour-rich-text { color: #43374e; line-height: 1.65; overflow-wrap: anywhere; }
 .tour-rich-text :is(img, video, iframe) { max-width: 100%; }
