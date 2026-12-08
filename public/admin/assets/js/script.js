@@ -1,3 +1,17 @@
+// Show the placeholder when a tour photo is unavailable.
+function showOrderImageFallback(image) {
+  image.hidden = true;
+  image.nextElementSibling.hidden = false;
+}
+
+document.addEventListener("error", event => {
+  if (event.target.matches?.(".order-tour-image img")) showOrderImageFallback(event.target);
+}, true);
+
+for (const image of document.querySelectorAll(".order-tour-image img")) {
+  if (image.complete && !image.naturalWidth) showOrderImageFallback(image);
+}
+
 // Menu Mobi
 const buttonMenuMobile = document.querySelector(".header .inner-button-menu");
 if (buttonMenuMobile) {

@@ -1,6 +1,6 @@
 const AccountAdmin = require("../../models/account-admin.model");
 const Order = require("../../models/order.model");
-const { formatOrder } = require("../../helpers/order-view.helper");
+const { formatOrders } = require("../../helpers/order-view.helper");
 const { pageOptions, paginationFor } = require("../../helpers/pagination.helper");
 
 module.exports.dashboard = async (req, res) => {
@@ -44,7 +44,7 @@ module.exports.dashboard = async (req, res) => {
       totalSales: totals?.totalSales || 0,
       totalRevenue: totals?.totalRevenue || 0,
     },
-    recentOrders: recentOrders.map(formatOrder),
+    recentOrders: await formatOrders(recentOrders),
     recentOrdersPagination,
   });
 };

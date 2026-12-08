@@ -1,3 +1,5 @@
+include order-tour-image.pug
+
 mixin orderTable(orders, showActions)
     - const canEdit = permissions.includes("order-edit")
     - const money = value => (Number(value) || 0).toLocaleString("vi-VN") + "đ"
@@ -29,9 +31,7 @@ mixin orderTable(orders, showActions)
                             .inner-list
                                 each item in order.items || []
                                     .inner-item
-                                        if item.avatar
-                                            .inner-image
-                                                img(src=item.avatar alt="")
+                                        +orderTourImage(item.tourImage)
                                         .inner-info
                                             .inner-name= item.name
                                             .inner-quantity

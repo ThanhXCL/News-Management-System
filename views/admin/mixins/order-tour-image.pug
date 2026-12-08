@@ -1,0 +1,5 @@
+mixin orderTourImage(src)
+    span.order-tour-image(aria-hidden="true")
+        if src
+            img(src=src alt="" loading="lazy" decoding="async")
+        i.fa-regular.fa-image.order-tour-image-fallback(hidden=Boolean(src))

@@ -1,5 +1,7 @@
 extends ../layouts/default.pug
 
+include ../mixins/order-tour-image.pug
+
 block main
     - const orderUrl = "/" + pathAdmin + "/order"
     - const money = value => Number.isFinite(value) ? value.toLocaleString("vi-VN") + " đ" : "—"
@@ -71,8 +73,7 @@ block main
             ul.order-detail-list
                 each item in order.items
                     li.order-detail-tour
-                        if item.avatar
-                            img(src=item.avatar alt="" loading="lazy")
+                        +orderTourImage(item.tourImage)
                         div
                             h3= item.name || "Tour"
                             p Khởi hành #{item.departureDateFormat} · #{item.cityName}

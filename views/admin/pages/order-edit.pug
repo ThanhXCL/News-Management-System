@@ -1,5 +1,7 @@
 extends ../layouts/default.pug 
 
+include ../mixins/order-tour-image.pug
+
 block main 
     h1.box-title Đơn hàng: #{orderDetail.code}
 
@@ -64,8 +66,7 @@ block main
                 .inner-order-list
                     each item in orderDetail.items
                         .inner-order-item
-                            .inner-order-image 
-                                img(src=item.avatar) 
+                            +orderTourImage(item.tourImage)
                             .inner-order-content 
                                 .inner-order-name #{item.name}
                                 .inner-order-text 

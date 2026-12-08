@@ -9,7 +9,7 @@ const { availableMethods, onlineMethods } = require("../../helpers/payment-metho
 const { phone } = require("../../validates/request.validate");
 const { dateRange, escapeRegex } = require("../../helpers/list-filter.helper");
 const { paginate } = require("../../helpers/pagination.helper");
-const { formatOrder } = require("../../helpers/order-view.helper");
+const { formatOrder, formatOrders, setOrderTourImages } = require("../../helpers/order-view.helper");
 const { allowedStatuses } = require("../../helpers/order-status.helper");
 const { activeHoldFilter } = require("../../helpers/order-hold.helper");
 const releaseStock = require("../../helpers/release-stock.helper");
@@ -33,7 +33,7 @@ module.exports.list = async (req, res) => {
   const orders = await Order.find(find).sort({ createdAt: -1, _id: -1 }).skip(pagination.skip).limit(pagination.limit);
   res.render("admin/pages/order-list", {
     pageTitle: "Quản lý đơn hàng",
-    orderList: orders.map(formatOrder),
+    orderList: await formatOrders(orders),
     paymentMethodList,
     paymentStatusList,
     statusList,
@@ -67,6 +67,7 @@ module.exports.detail = async (req, res) => {
     orderCities(order.items),
   ]);
   const actorNames = new Map(actors.map(actor => [String(actor._id), actor.fullName]));
+    setOrderTourImages([order]),
   res.render("admin/pages/order-detail", {
     pageTitle: "Chi tiết đơn " + order.code,
     order,
@@ -97,7 +98,7 @@ module.exports.edit = async (req, res) => {
 
     orderDetail.createdAtFormat = moment(orderDetail.createdAt).format("YYYY-MM-DDTHH:mm");
 
-    await orderCities(orderDetail.items);
+    await Promise.all([orderCities(orderDetail.items), setOrderTourImages([orderDetail])]);
 
     res.render("admin/pages/order-edit", {
       pageTitle: `Đơn hàng: ${orderDetail.code}`,
