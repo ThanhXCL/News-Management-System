@@ -16,7 +16,7 @@ footer.footer#lien-he
       .footer-brand
         a.footer-brand-link(href="/")
           img(src=logo || "/assets/images/logo-viettravel.png" alt=(websiteName || "VietTravel") + " – Trang chủ" loading="lazy")
-        p= systemName
+        p= systemName.replace("tour du lịch", "tour\u00a0du\u00a0lịch")
 
       nav.footer-links(aria-labelledby="footer-links-title")
         h2#footer-links-title Khám phá

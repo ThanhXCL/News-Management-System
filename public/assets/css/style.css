@@ -1159,7 +1159,7 @@ button {
 }
 
 .footer .footer-brand p {
-    max-width: 32ch;
+    text-wrap: balance;
     margin-top: 10px;
 }
 
