@@ -26,8 +26,8 @@ block main
             label(for="contact-email") Email
             input#contact-email(name="email" type="email" value=values.email required maxlength="254" autocomplete="email")
           .contact-field
-            label(for="contact-phone") Số điện thoại (không bắt buộc)
-            input#contact-phone(name="phone" type="tel" value=values.phone maxlength="20" autocomplete="tel")
+            label(for="contact-phone") Số điện thoại (bắt buộc)
+            input#contact-phone(name="phone" type="tel" value=values.phone required maxlength="20" autocomplete="tel")
           .contact-field
             label(for="contact-topic") Chủ đề
             select#contact-topic(name="topic" required)
@@ -37,7 +37,7 @@ block main
           .contact-field.contact-wide
             label(for="contact-message") Nội dung
             textarea#contact-message(name="message" required minlength="10" maxlength="2000" rows="5" aria-describedby="contact-message-help")= values.message
-            small#contact-message-help Nếu đã đặt tour, bạn có thể ghi mã đơn để được hỗ trợ.
+            small#contact-message-help Nếu đã đặt tour, hãy ghi mã đơn hoặc tên tour và ngày khởi hành nếu bạn còn nhớ.
           div(hidden aria-hidden="true")
             label(for="contact-website") Website
             input#contact-website(name="website" tabindex="-1" autocomplete="off")

@@ -34,7 +34,12 @@ module.exports.createPost = async (req, res) => {
 const fields = {
   fullName: fullName.required().label("Họ và tên"),
   email: Joi.string().trim().lowercase().email({ tlds: false }).max(254).required().label("Email"),
-  phone: phone.allow("").label("Số điện thoại"),
+  phone: phone.required().label("Số điện thoại").messages({
+    "any.required": "Vui lòng nhập số điện thoại.",
+    "string.empty": "Vui lòng nhập số điện thoại.",
+    "string.pattern.base": "Vui lòng nhập số điện thoại hợp lệ.",
+    "string.max": "Vui lòng nhập số điện thoại hợp lệ.",
+  }),
   topic: Joi.string().valid(...Object.keys(contactTopics)).required().label("Chủ đề"),
   message: Joi.string().trim().min(10).max(2000).required().label("Nội dung"),
 };
@@ -66,7 +71,11 @@ function renderContact(res, extra = {}, status = 200) {
   });
 }
 
-module.exports.page = (req, res) => renderContact(res, { sent: req.query.sent === "1" });
+module.exports.page = (req, res) => {
+  const topic = req.query.topic;
+  const values = typeof topic === "string" && Object.hasOwn(contactTopics, topic) ? { topic } : {};
+  return renderContact(res, { values, sent: req.query.sent === "1" });
+};
 
 module.exports.send = async (req, res) => {
   const body = req.body || {};
@@ -77,8 +86,9 @@ module.exports.send = async (req, res) => {
   values.phone = values.phone.replace(/[\s.()-]/g, "");
   const { error, value } = contactForm.validate(values);
   if (error) {
-    const field = error.details[0].context.label;
-    return renderContact(res, { values, error: "Vui lòng kiểm tra trường " + field + "." }, 400);
+    const { context, message } = error.details[0];
+    const feedback = context.key === "phone" ? message : "Vui lòng kiểm tra trường " + context.label + ".";
+    return renderContact(res, { values, error: feedback }, 400);
   }
   if (!allowSubmission(req.ip)) {
     return renderContact(res, { values, error: "Bạn đã gửi nhiều yêu cầu. Vui lòng thử lại sau 10 phút." }, 429);
