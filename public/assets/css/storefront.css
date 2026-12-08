@@ -962,6 +962,73 @@
 .lookup-help a { margin-inline-start: 6px; color: var(--color-primary); text-decoration: underline; }
 .receipt-code-row { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 12px; }
 
+.receipt-layout {
+    max-width: 1080px;
+    grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr);
+    align-items: start;
+}
+.payment-confirmation { max-width: 600px; }
+.receipt-panel {
+    min-width: 0;
+    padding: clamp(16px, 3vw, 28px);
+    border: 1px solid #e8e0f1;
+    border-radius: 16px;
+    background: #fff;
+    color: #261a34;
+    box-shadow: 0 8px 24px #2812460c;
+}
+.receipt-header > div, .receipt-tour > div { min-width: 0; overflow-wrap: anywhere; }
+.receipt-panel .receipt-info {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    padding: 14px;
+    border-radius: 10px;
+    background: #f8f6fb;
+}
+.receipt-info .payment-amount {
+    color: var(--color-primary);
+    font-size: clamp(18px, 4vw, 24px);
+    font-variant-numeric: tabular-nums;
+}
+.receipt-actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    margin-top: 16px;
+}
+.receipt-button {
+    display: inline-flex;
+    justify-content: center;
+    align-items: center;
+    min-height: 44px;
+    padding: 8px 13px;
+    border: 1px solid #d7c6ed;
+    border-radius: 9px;
+    background: #fff;
+    color: var(--color-primary);
+    font: inherit;
+    font-weight: 650;
+    text-align: center;
+    cursor: pointer;
+}
+.receipt-button:hover { background: #f5eefc; }
+.receipt-button-primary { border-color: #4914a9; background: #4914a9; color: #fff; }
+.receipt-button-primary:hover { background: #361080; }
+.payment-confirmation .receipt-back { display: inline-block; margin-top: 14px; padding-block: 8px; }
+.receipt-panel .receipt-totals > div { align-items: baseline; flex-wrap: wrap; gap: 4px 12px; }
+.receipt-panel .receipt-totals dd { font-variant-numeric: tabular-nums; }
+.receipt-panel .receipt-grand-total {
+    padding: 10px 12px;
+    border-radius: 8px;
+    background: #f3eefc;
+}
+@media (max-width: 820px) {
+    .receipt-layout { grid-template-columns: minmax(0, 1fr); max-width: 600px; }
+}
+@media (max-width: 480px) {
+    .receipt-actions { flex-direction: column; }
+    .receipt-panel .receipt-photo { width: 58px; height: 48px; }
+}
+
 .tour-chat {
     position: fixed;
     z-index: 28;

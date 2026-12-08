@@ -21,7 +21,7 @@ module.exports.start = async (req, res) => {
   return res.render("client/pages/payment-confirmation", {
     pageTitle: "Thanh toán VNPay", order, displayCode: displayOrderCode(order.code, order.lookupCode), token: order.vnpayReturnToken,
     action: "/order/payment-vnpay-confirm", deadline: displayDate(order.holdExpiresAt), receipt: receiptPath(order),
-    paymentNotice: "Bước xác nhận này không phát sinh giao dịch tiền thật.",
+    singlePaymentAction: true,
   });
 };
 

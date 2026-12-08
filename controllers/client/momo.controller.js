@@ -48,7 +48,6 @@ module.exports.start = async (req, res) => {
     return res.render("client/pages/payment-confirmation", {
       pageTitle: "Thanh toán MoMo", order, displayCode: displayOrderCode(order.code, order.lookupCode), token: order.momoReturnToken,
       action: "/order/payment-momo-mock", deadline: displayDate(order.holdExpiresAt), receipt: receiptPath(order),
-      paymentNotice: "Xác nhận kết quả thanh toán cho đơn hàng. Bước này không trừ tiền trong ví.",
     });
   }
 

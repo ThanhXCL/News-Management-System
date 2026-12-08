@@ -20,8 +20,14 @@ const { paidBalance, displayDate, paymentLabel } = require("../../helpers/operat
 module.exports.createPost = async (req, res) => {
   try {
     const order = await placeOrder(req.body, req.settingWebsiteInfo);
-    const paymentUrl = order.momoReturnToken ? "/order/payment-momo?token=" + order.momoReturnToken :
-      order.vnpayReturnToken ? "/order/payment-vnpay-confirm?token=" + order.vnpayReturnToken : undefined;
+    let paymentUrl;
+    if (order.momoReturnToken) {
+      paymentUrl = "/order/payment-momo?token=" + order.momoReturnToken;
+    } else if (order.paymentMethod === "vnpay") {
+      paymentUrl = order.vnpayReturnToken
+        ? "/order/payment-vnpay-confirm?token=" + order.vnpayReturnToken
+        : "/order/payment-vnpay?" + new URLSearchParams({ orderCode: order.code, phone: order.phone });
+    }
     rememberOrder(req, res, order.id);
     res.json({
       code: "success",
@@ -223,9 +229,11 @@ module.exports.paymentVNPay = async (req, res) => {
       deleted: false
     })
 
-    if (!orderDetail || orderDetail.paymentMethod !== "vnpay" || orderDetail.vnpayMode === "mock" || orderDetail.paymentStatus === "paid" || orderDetail.status === "cancel" || unpaidHoldEnded(orderDetail)) {
-      res.redirect("/");
-      return;
+    if (!orderDetail || orderDetail.paymentMethod !== "vnpay" || orderDetail.vnpayMode === "mock") {
+      return res.redirect("/");
+    }
+    if (orderDetail.paymentStatus !== "unpaid" || orderDetail.status === "cancel" || unpaidHoldEnded(orderDetail)) {
+      return res.redirect(receiptPath(orderDetail));
     }
 
     let date = new Date();
@@ -294,7 +302,8 @@ module.exports.paymentVNPayResult = async (req, res) => {
   if (!params) return res.redirect("/");
   const order = await findVNPayOrder(params);
   if (!order) return res.redirect("/");
-  return res.redirect(receiptPath(order, vnPaySuccessful(params) ? {} : { payment: "unavailable" }));
+  const paymentAccepted = vnPaySuccessful(params) && Number(params.vnp_Amount) === order.total * 100;
+  return res.redirect(receiptPath(order, paymentAccepted ? {} : { payment: "unavailable" }));
 };
 
 module.exports.paymentVNPayIpn = async (req, res) => {

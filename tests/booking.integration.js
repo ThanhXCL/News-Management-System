@@ -412,7 +412,6 @@ async function fixtures() {
   const mockOrder = await Order.findOne({ code: mocked.orderCode });
   const momoPage = await (await check(base, mocked.paymentUrl, 200)).text();
   assert.match(momoPage, /Thanh toán MoMo/);
-  assert.match(momoPage, /không trừ tiền trong ví/);
   assert.doesNotMatch(momoPage, /giả lập/i);
   const cartPage = await (await check(base, "/cart", 200)).text();
   assert.match(cartPage, /Ví MoMo/);
@@ -453,7 +452,14 @@ async function fixtures() {
   const confirmation = await check(base, localResult.paymentUrl, 200);
   const confirmationHtml = await confirmation.text();
   assert.match(confirmationHtml, /Thanh toán VNPay/);
-  assert.match(confirmationHtml, /không phát sinh giao dịch tiền thật/);
+  assert.match(confirmationHtml, /value="success">Thanh toán<\/button>/);
+  assert.doesNotMatch(confirmationHtml, /value="failure"/);
+  const backToOrder = confirmationHtml.match(/href="([^"]+)">Quay lại đơn hàng/);
+  assert.ok(backToOrder);
+  const pendingReceipt = await check(base, backToOrder[1].replaceAll("&amp;", "&"), 200);
+  assert.match(await pendingReceipt.text(), /Chưa thanh toán/);
+  assert.equal((await Order.findById(localOrder.id)).paymentStatus, "unpaid");
+  assert.doesNotMatch(confirmationHtml, /không phát sinh giao dịch tiền thật/i);
   const confirmVNPay = result => check(base, "/order/payment-vnpay-confirm", 303, {
     method: "POST", form: { token: localOrder.vnpayReturnToken, result },
   });
@@ -465,7 +471,9 @@ async function fixtures() {
   const afterVNPay = await Order.findById(localOrder.id);
   assert.equal(afterVNPay.paymentStatus, "paid");
   const receipt = await check(base, accepted.headers.get("location"), 200);
-  assert.match(await receipt.text(), /Đã xác nhận thanh toán/);
+  const receiptHtml = await receipt.text();
+  assert.match(receiptHtml, /Đã xác nhận thanh toán/);
+  assert.doesNotMatch(receiptHtml, /không phát sinh giao dịch tiền thật/i);
   await confirmVNPay("success");
   assert.equal(+(await Order.findById(localOrder.id)).paidAt, +afterVNPay.paidAt);
   assert.equal((await Tour.findById(localTour.id)).stockAdult, 2);
@@ -483,6 +491,14 @@ async function fixtures() {
   const gatewayTour = await makeTour("Test Gateway", future);
   const vnpResult = await (await place({ ...checkout(gatewayTour), paymentMethod: "vnpay" })).json();
   const vnpOrder = await Order.findOne({ code: vnpResult.orderCode });
+  assert.match(vnpResult.paymentUrl, /^\/order\/payment-vnpay\?/);
+  const gatewayRedirect = await check(base, vnpResult.paymentUrl, 302);
+  const gatewayUrl = new URL(gatewayRedirect.headers.get("location"));
+  assert.equal(gatewayUrl.origin, "https://pay.example.test");
+  assert.equal(gatewayUrl.searchParams.get("vnp_Amount"), String(vnpOrder.total * 100));
+  assert.equal(gatewayUrl.searchParams.get("vnp_ReturnUrl"), "https://checkout.example.test/order/payment-vnpay-result");
+  assert.match(gatewayUrl.searchParams.get("vnp_SecureHash"), /^[a-f0-9]{128}$/);
+  assert.equal((await Order.findById(vnpOrder.id)).paymentStatus, "unpaid");
   const vnp = new URLSearchParams({
     vnp_TmnCode: process.env.VNPAY_TMNCODE,
     vnp_TxnRef: vnpOrder.code + "-" + vnpOrder.phone + "-123",

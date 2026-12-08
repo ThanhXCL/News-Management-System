@@ -2,22 +2,25 @@ extends ../layouts/default.pug
 
 block main
   .container
-    .section-11.order-receipt
-      .inner-wrap
-        h1= pageTitle
-        p= paymentNotice
+    .order-receipt.payment-confirmation
+      section.receipt-panel(aria-labelledby="payment-title")
+        header.receipt-header
+          h1#payment-title= pageTitle
         dl.receipt-info
           div
             dt Mã đơn
             dd= displayCode
           div
             dt Số tiền
-            dd= order.total.toLocaleString("vi-VN") + " đ"
+            dd.payment-amount= order.total.toLocaleString("vi-VN") + " đ"
           div
             dt Hạn giữ chỗ
             dd= deadline
-        form(method="post" action=action)
+        form.receipt-actions(method="post" action=action)
           input(type="hidden" name="token" value=token)
-          button(type="submit" name="result" value="success") Xác nhận thanh toán
-          button(type="submit" name="result" value="failure") Thanh toán không thành công
+          if singlePaymentAction
+            button.receipt-button.receipt-button-primary(type="submit" name="result" value="success") Thanh toán
+          else
+            button.receipt-button.receipt-button-primary(type="submit" name="result" value="success") Xác nhận thanh toán
+            button.receipt-button(type="submit" name="result" value="failure") Thanh toán không thành công
         a.receipt-back(href=receipt) Quay lại đơn hàng
