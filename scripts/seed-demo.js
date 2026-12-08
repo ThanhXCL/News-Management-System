@@ -8,7 +8,7 @@ const Setting = require("../models/setting-website-info.model");
 const Tour = require("../models/tour.model");
 const catalog = require("./demo-catalog.json");
 
-const intro = "Tour mẫu để trải nghiệm tìm kiếm, đặt chỗ và điều hành.";
+const intro = "Thông tin lịch khởi hành, điểm đón và giá được cập nhật theo từng chuyến.";
 const passengers = ["Adult", "Children", "Baby"];
 const stock = { stockAdult: 24, stockChildren: 12, stockBaby: 6 };
 const capacity = { capacityAdult: 24, capacityChildren: 12, capacityBaby: 6 };
@@ -60,7 +60,7 @@ async function seedDemo() {
       const date = moment.utc(tour.departureDate).add(offset, "days").hour(1).toDate();
       const slot = await ensure(Departure, { tourId: tour.id, departureDate: date }, {
         tourId: tour.id, departureDate: date, locationFrom: tour.locations[0],
-        pickupNote: "Có mặt trước giờ khởi hành 20 phút.", guide: "Hướng dẫn viên mẫu", status: "open",
+        pickupNote: "Có mặt trước giờ khởi hành 20 phút.", status: "open",
         ...capacity, ...stock, stockAdult: capacity.capacityAdult - (offset === (index % 2) * 14 ? 1 + index % 3 : 0),
         priceNewAdult: tour.priceNewAdult, priceNewChildren: tour.priceNewChildren,
         priceNewBaby: tour.priceNewBaby, createdAt: now, updatedAt: now,
@@ -90,7 +90,7 @@ async function seedDemo() {
     };
     await ensure(Order, { code }, {
       code, isDemo: true, fullName: names[index % names.length], phone: "000001" + String(index + 1).padStart(4, "0"),
-      note: "Đơn mô phỏng", inventoryReserved: Boolean(slot), items: [item], subTotal: total, total, discount: 0,
+      inventoryReserved: Boolean(slot), items: [item], subTotal: total, total, discount: 0,
       status, paymentMethod: "money", paymentStatus: paid ? "paid" : "unpaid",
       paidAt: paid ? createdAt : undefined, createdAt, updatedAt: createdAt,
     });

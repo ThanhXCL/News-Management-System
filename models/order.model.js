@@ -3,6 +3,7 @@ const mongoose = require('mongoose');
 const schema = new mongoose.Schema(
   {
     code: String,
+    lookupCode: { type: String, unique: true, sparse: true },
     isDemo: Boolean,
     checkoutId: { type: String, unique: true, sparse: true },
     checkoutHash: String,
@@ -14,6 +15,8 @@ const schema = new mongoose.Schema(
     reservationDeadline: Date,
     reservationPurgeAt: { type: Date, expires: 0 },
     momoMode: String,
+    vnpayMode: String,
+    vnpayReturnToken: { type: String, sparse: true, index: true },
     latePayment: Boolean,
     momoReturnToken: { type: String, sparse: true, index: true },
     momoPayUrl: String,

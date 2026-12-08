@@ -12,7 +12,7 @@ require("../models/role.model");
 require("../models/contact.model");
 require("../models/contact-request.model");
 
-const intro = "Dữ liệu mẫu để trải nghiệm tìm kiếm và đặt tour.";
+const intro = "Thông tin lịch khởi hành, điểm đón và giá được cập nhật theo từng chuyến.";
 const categories = [
   { name: "Tour miền Bắc", slug: "tour-mien-bac", avatar: "/assets/images/banner-1.png" },
   { name: "Tour miền Nam", slug: "tour-mien-nam", avatar: "/assets/images/banner-3.png" },

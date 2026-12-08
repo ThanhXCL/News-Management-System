@@ -1,13 +1,15 @@
+const { displayOrderCode } = require("../../helpers/order-view.helper");
 const Order = require("../../models/order.model");
 const momo = require("../../helpers/momo.helper");
 
+const { isLocalPaymentRequest } = require("../../helpers/local-payment.helper");
 const { displayDate } = require("../../helpers/operations.helper");
 const { activeHoldFilter, unpaidHoldEnded } = require("../../helpers/order-hold.helper");
 const { recordGatewayPayment } = require("../../helpers/gateway-payment.helper");
 const { receiptPath } = require("../../helpers/payment-method.helper");
 
 function allowMock(req) {
-  return momo.mockEnabled() && ["localhost", "127.0.0.1", "[::1]"].includes(req.hostname);
+  return momo.mockEnabled() && isLocalPaymentRequest(req);
 }
 
 function findByToken(token, extra = {}) {
@@ -43,8 +45,11 @@ module.exports.start = async (req, res) => {
   if (order.paymentStatus === "paid" || holdsEnded(order)) return res.redirect(receiptPath(order));
   if (order.momoMode === "mock") {
     if (!allowMock(req)) return res.sendStatus(404);
-    return res.render("client/pages/momo-mock", { pageTitle: "Ví MoMo giả lập", order,
-      deadline: displayDate(order.holdExpiresAt), receipt: receiptPath(order) });
+    return res.render("client/pages/payment-confirmation", {
+      pageTitle: "Thanh toán MoMo", order, displayCode: displayOrderCode(order.code, order.lookupCode), token: order.momoReturnToken,
+      action: "/order/payment-momo-mock", deadline: displayDate(order.holdExpiresAt), receipt: receiptPath(order),
+      paymentNotice: "Xác nhận kết quả thanh toán cho đơn hàng. Bước này không trừ tiền trong ví.",
+    });
   }
 
   const config = momo.configuration();

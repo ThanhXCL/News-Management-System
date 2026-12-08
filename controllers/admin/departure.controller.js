@@ -4,6 +4,7 @@ const { isObjectIdOrHexString } = require("mongoose");
 const City = require("../../models/city.model");
 const Tour = require("../../models/tour.model");
 const Order = require("../../models/order.model");
+const { displayOrderCode } = require("../../helpers/order-view.helper");
 const Departure = require("../../models/departure.model");
 const { paginate } = require("../../helpers/pagination.helper");
 const { dateRange } = require("../../helpers/list-filter.helper");
@@ -163,7 +164,7 @@ module.exports.roster = async (req, res) => {
   res.set("Cache-Control", "no-store");
   res.render("admin/pages/departure-roster", {
     pageTitle: "Danh sách khách khởi hành", departure, tour, city, displayDate, states, passengers, listUrl,
-    totals: summarize(orders, id), bookedSeats, guestUpdate: req.query.guestUpdate,
+    totals: summarize(orders, id), displayOrderCode, bookedSeats, guestUpdate: req.query.guestUpdate,
   });
 };
 

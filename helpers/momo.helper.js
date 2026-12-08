@@ -1,5 +1,6 @@
 const { createHmac, timingSafeEqual } = require("node:crypto");
 const axios = require("axios");
+const { localPaymentEnabled } = require("./local-payment.helper");
 
 const createFields = ["accessKey", "amount", "extraData", "ipnUrl", "orderId", "orderInfo",
   "partnerCode", "redirectUrl", "requestId", "requestType"];
@@ -7,8 +8,7 @@ const notificationFields = ["accessKey", "amount", "extraData", "message", "orde
   "orderType", "partnerCode", "payType", "requestId", "responseTime", "resultCode", "transId"];
 
 function mockEnabled() {
-  return process.env.MOMO_ENV === "mock" && process.env.NODE_ENV !== "production" &&
-    ["localhost", "127.0.0.1", "::1"].includes(process.env.HOST || "127.0.0.1");
+  return localPaymentEnabled(process.env.MOMO_ENV);
 }
 
 function configuration() {

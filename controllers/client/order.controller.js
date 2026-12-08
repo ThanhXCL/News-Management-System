@@ -6,24 +6,30 @@ const { paymentMethodList, statusList } = require("../../config/variable.config"
 const moment = require("moment");
 const axios = require('axios').default;
 const CryptoJS = require("crypto-js");
-const { availableMethods, receiptPath } = require("../../helpers/payment-method.helper");
+const { availableMethods, receiptPath, vnpayLocalEnabled, vnpayConfigured, isLocalPayment } = require("../../helpers/payment-method.helper");
 const { createHmac, timingSafeEqual, randomInt } = require("node:crypto");
 
 const { placeOrder, CheckoutError } = require("../../helpers/checkout.helper");
 const { configuration: momoConfig, mockEnabled } = require("../../helpers/momo.helper");
 const { unpaidHoldEnded } = require("../../helpers/order-hold.helper");
 const { recordGatewayPayment } = require("../../helpers/gateway-payment.helper");
+const { rememberOrder, savedOrderPath } = require("../../helpers/guest-order.helper");
+const { displayOrderCode, displayOrderNote } = require("../../helpers/order-view.helper");
 const { paidBalance, displayDate, paymentLabel } = require("../../helpers/operations.helper");
 
 module.exports.createPost = async (req, res) => {
   try {
     const order = await placeOrder(req.body, req.settingWebsiteInfo);
+    const paymentUrl = order.momoReturnToken ? "/order/payment-momo?token=" + order.momoReturnToken :
+      order.vnpayReturnToken ? "/order/payment-vnpay-confirm?token=" + order.vnpayReturnToken : undefined;
+    rememberOrder(req, res, order.id);
     res.json({
       code: "success",
       message: "Đặt tour thành công.",
       orderCode: order.code,
       phone: order.phone,
-      paymentUrl: order.paymentMethod === "momo" ? "/order/payment-momo?token=" + order.momoReturnToken : undefined,
+      paymentUrl,
+      receiptUrl: savedOrderPath(order.id),
     });
   } catch (error) {
     if (!(error instanceof CheckoutError)) console.error("Checkout:", error.name);
@@ -63,20 +69,29 @@ module.exports.renderReceipt = async (req, res, orderDetail, fromLookup = false)
   }
 
   const expired = Boolean(orderDetail.expiredAt || unpaidHoldEnded(orderDetail));
+  const awaitingPayment = !expired && orderDetail.status !== "cancel" && orderDetail.paymentStatus === "unpaid";
   const { BANK_NAME, BANK_ACCOUNT_NAME, BANK_ACCOUNT_NUMBER } = process.env;
   res.set("Cache-Control", "no-store");
   res.render("client/pages/order-success", {
     pageTitle: fromLookup ? "Tra cứu đơn đặt tour" : "Đơn đặt tour",
-    refreshUrl: validLookup(orderDetail.code, orderDetail.phone) ? receiptPath(orderDetail) : null,
+    refreshUrl: savedOrderPath(orderDetail.id),
     payment: paidBalance(orderDetail),
-    orderDetail: orderDetail,
+    orderDetail,
+    displayCode: displayOrderCode(orderDetail.code, orderDetail.lookupCode),
+    displayNote: displayOrderNote(orderDetail),
     expired,
     holdDeadlineLabel: displayDate(orderDetail.holdExpiresAt),
-    bank: orderDetail.paymentMethod === "bank" && availableMethods().bank
+    bank: !expired && orderDetail.status !== "cancel" && orderDetail.paymentMethod === "bank" && availableMethods().bank
       ? { name: BANK_NAME, accountName: BANK_ACCOUNT_NAME, accountNumber: BANK_ACCOUNT_NUMBER } : null,
-    momoPending: !expired && orderDetail.paymentMethod === "momo" && orderDetail.paymentStatus !== "paid" && orderDetail.status !== "cancel",
+    awaitingPayment,
+    momoPending: awaitingPayment && orderDetail.paymentMethod === "momo",
+    gatewayPending: awaitingPayment && (orderDetail.paymentMethod === "zalopay" ||
+      (orderDetail.paymentMethod === "vnpay" && orderDetail.vnpayMode !== "mock")),
     momoAvailable: orderDetail.momoMode === "mock" ? mockEnabled() : Boolean(momoConfig()),
     momoUnavailable: req.query.momo === "unavailable",
+    localPayment: isLocalPayment(orderDetail),
+    vnpayContinue: awaitingPayment && vnpayLocalEnabled() && orderDetail.vnpayMode === "mock" && orderDetail.vnpayReturnToken
+      ? "/order/payment-vnpay-confirm?token=" + orderDetail.vnpayReturnToken : null,
     paymentUnavailable: req.query.payment === "unavailable",
   });
 };
@@ -92,6 +107,7 @@ module.exports.success = async (req, res) => {
       message: "Không mở được đơn từ đường dẫn này. Nhập lại mã đơn và số điện thoại để tra cứu.",
     });
   }
+  rememberOrder(req, res, order.id);
   return module.exports.renderReceipt(req, res, order);
 };
 
@@ -192,7 +208,7 @@ function equalSignature(provided, expected) {
 }
 
 module.exports.paymentVNPay = async (req, res) => {
-  if (!availableMethods().vnpay) return res.redirect("/cart");
+  if (!vnpayConfigured()) return res.redirect("/cart");
   try {
     const { orderCode, phone } = req.query;
 
@@ -207,7 +223,7 @@ module.exports.paymentVNPay = async (req, res) => {
       deleted: false
     })
 
-    if (!orderDetail || orderDetail.paymentMethod !== "vnpay" || orderDetail.paymentStatus === "paid" || orderDetail.status === "cancel" || unpaidHoldEnded(orderDetail)) {
+    if (!orderDetail || orderDetail.paymentMethod !== "vnpay" || orderDetail.vnpayMode === "mock" || orderDetail.paymentStatus === "paid" || orderDetail.status === "cancel" || unpaidHoldEnded(orderDetail)) {
       res.redirect("/");
       return;
     }
@@ -257,7 +273,7 @@ module.exports.paymentVNPay = async (req, res) => {
 
 function verifyVNPay(query) {
   const secret = process.env.VNPAY_SECRET;
-  if (!secret) return null;
+  if (!vnpayConfigured() || !secret) return null;
   const { vnp_SecureHash, vnp_SecureHashType, ...params } = query;
   if (Object.values(params).some(value => typeof value !== "string")) return null;
   const signed = createHmac("sha512", secret).update(encodeGatewayParams(params)).digest("hex");
@@ -266,7 +282,7 @@ function verifyVNPay(query) {
 
 async function findVNPayOrder(params) {
   const [code, phone] = String(params.vnp_TxnRef || "").split("-");
-  return validLookup(code, phone) ? Order.findOne({ code, phone, paymentMethod: "vnpay", deleted: false }) : null;
+  return validLookup(code, phone) ? Order.findOne({ code, phone, paymentMethod: "vnpay", vnpayMode: { $ne: "mock" }, deleted: false }) : null;
 }
 
 function vnPaySuccessful(params) {

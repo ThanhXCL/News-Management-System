@@ -11,7 +11,6 @@ module.exports.dashboard = async (req, res) => {
       { $group: {
         _id: null,
         totalOrder: { $sum: 1 },
-        demoOrders: { $sum: { $cond: [{ $eq: ["$isDemo", true] }, 1, 0] } },
         totalSales: { $sum: { $cond: [{ $ne: ["$status", "cancel"] }, "$total", 0] } },
         pendingOrder: { $sum: { $cond: [{ $eq: ["$status", "initial"] }, 1, 0] } },
         totalRevenue: { $sum: { $ifNull: ["$paidAmount", { $cond: [{ $eq: ["$paymentStatus", "paid"] }, "$total", 0] }] } },
@@ -39,7 +38,6 @@ module.exports.dashboard = async (req, res) => {
     overview: {
       totalAdmin,
       totalOrder: totals?.totalOrder || 0,
-      demoOrders: totals?.demoOrders || 0,
       pendingOrder: totals?.pendingOrder || 0,
       totalSales: totals?.totalSales || 0,
       totalRevenue: totals?.totalRevenue || 0,

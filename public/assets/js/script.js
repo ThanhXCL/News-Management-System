@@ -650,7 +650,9 @@ if (pageCart) {
             saveCart(readCart().filter(item => !booked.has(cartKey(item))));
             try { sessionStorage.removeItem("tour-checkout"); } catch {}
             const query = new URLSearchParams({ orderCode: result.orderCode, phone: result.phone });
-            window.location.assign(result.paymentUrl || (paymentRoutes[payload.paymentMethod] || "/order/success") + "?" + query);
+            const gateway = paymentRoutes[payload.paymentMethod];
+            const next = gateway ? gateway + "?" + query : result.receiptUrl || "/order/success?" + query;
+            window.location.assign(result.paymentUrl || next);
         } catch (error) {
             if (error.reason === "restart-checkout") {
                 try { sessionStorage.removeItem("tour-checkout"); } catch {}
@@ -663,6 +665,20 @@ if (pageCart) {
             state.submitting = false;
             submit.textContent = "Đặt tour";
             drawAmounts();
+        }
+    });
+}
+
+
+const copyOrderCode = document.querySelector("[data-copy-order-code]");
+if (copyOrderCode && navigator.clipboard?.writeText) {
+    copyOrderCode.hidden = false;
+    copyOrderCode.addEventListener("click", async () => {
+        try {
+            await navigator.clipboard.writeText(copyOrderCode.dataset.copyOrderCode);
+            notify.success("Đã sao chép mã đơn.");
+        } catch {
+            notify.error("Chưa sao chép được. Bạn có thể chọn và sao chép mã đơn trên trang.");
         }
     });
 }

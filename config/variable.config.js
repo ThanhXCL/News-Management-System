@@ -64,7 +64,7 @@ module.exports.paymentMethodList = [
     value: "bank"
   },
   {
-    label: "Ví momo",
+    label: "Ví MoMo",
     value: "momo"
   },
   {

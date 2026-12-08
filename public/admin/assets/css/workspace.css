@@ -143,17 +143,10 @@ body { color: var(--workspace-ink); }
 .tone-green { background: #def6ea; color: #116a47; }
 .tone-violet { background: #ede7fb; color: #6441a4; }
 .dashboard-metric-label { color: var(--workspace-muted); font-size: 13px; }
-.dashboard-metric-detail, .dashboard-demo-note {
+.dashboard-metric-detail {
     color: var(--workspace-muted);
     font-size: 12px;
     margin: 4px 0 0;
-}
-.dashboard-demo-note {
-    display: inline-block;
-    padding: 4px 8px;
-    border-radius: 5px;
-    background: #eef2ff;
-    color: #304a8a;
 }
 .dashboard-metric-value {
     margin-top: 4px;

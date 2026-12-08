@@ -25,9 +25,9 @@ block main
                         tr
                             td
                                 if permissions.includes("order-edit")
-                                    a(href="/admin/order/edit/" + row.order._id)= row.order.code
+                                    a(href="/admin/order/edit/" + row.order._id)= displayOrderCode(row.order.code, row.order.lookupCode)
                                 else
-                                    = row.order.code
+                                    = displayOrderCode(row.order.code, row.order.lookupCode)
                             td= row.order.fullName
                             td= row.order.phone
                             each group in passengers

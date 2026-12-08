@@ -913,3 +913,37 @@
 .cart-unavailable { color: #62556d; }
 .cart-unavailable strong > a, .receipt-note a { color: var(--color-primary); text-decoration: underline; }
 .receipt-note > a { display: inline-block; margin-inline: 8px; }
+
+.saved-bookings { margin: 0 0 20px; }
+.saved-bookings h2 { margin: 0 0 8px; font-size: 17px; color: #312243; }
+.saved-bookings-list { display: grid; gap: 8px; margin: 0 0 8px; padding: 0; list-style: none; }
+.saved-booking {
+    display: flex;
+    justify-content: space-between;
+    align-items: baseline;
+    flex-wrap: wrap;
+    gap: 6px 12px;
+    padding: 10px 12px;
+    border: 1px solid #e0d5ef;
+    border-radius: 8px;
+    color: #312243;
+}
+.saved-booking:hover { background: #f4edff; }
+.saved-booking strong { display: block; overflow-wrap: anywhere; }
+.saved-booking small, .saved-booking-status { font-size: 13px; color: #5b4e6e; }
+.saved-bookings-clear, .receipt-copy-code {
+    padding: 6px 0;
+    border: 0;
+    background: none;
+    color: var(--color-primary);
+    font: inherit;
+    font-size: 13px;
+    font-weight: 700;
+    text-decoration: underline;
+    cursor: pointer;
+}
+.lookup-by-code summary { cursor: pointer; color: #312243; font-weight: 700; }
+.lookup-by-code[open] summary { margin-bottom: 12px; }
+.lookup-help { margin-top: 18px; color: #514361; font-size: 14px; }
+.lookup-help a { margin-inline-start: 6px; color: var(--color-primary); text-decoration: underline; }
+.receipt-code-row { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 12px; }

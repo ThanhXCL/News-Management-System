@@ -1,20 +1,41 @@
 extends ../layouts/default.pug
 
 block main
+  - const recent = typeof history !== "undefined" ? history : []
   .container
     .section-11.order-receipt
       .inner-wrap
         header.receipt-header
           div
             h1 Tra cứu đơn đặt tour
-            p Nhập mã đơn và số điện thoại đã dùng khi đặt.
+            p Xem lại đơn đã lưu trên trình duyệt hoặc tra cứu bằng mã đơn.
         if message
           p.receipt-note(role="alert")= message
-        form.lookup-form(method="post" action="/order/lookup")
-          label
-            span Mã đơn
-            input(name="code" value=code placeholder="OD…" maxlength="26" required)
-          label
-            span Số điện thoại
-            input(type="tel" name="phone" autocomplete="tel" maxlength="20" required)
-          button.guide-action(type="submit") Tra cứu
+        if recent.length
+          section.saved-bookings(aria-labelledby="saved-bookings-title")
+            h2#saved-bookings-title Đơn đã đặt trên trình duyệt này
+            ul.saved-bookings-list
+              each booking in recent
+                li
+                  a.saved-booking(href=booking.url)
+                    span
+                      strong= booking.names || "Đơn đặt tour"
+                      small #{booking.code} · #{booking.date}
+                    if booking.status
+                      span.saved-booking-status= booking.status
+            form(method="post" action="/order/lookup/forget")
+              button.saved-bookings-clear(type="submit") Xóa lịch sử trên trình duyệt này
+
+        details.lookup-by-code(open=Boolean(!recent.length || message))
+          summary Tra cứu bằng mã đơn và số điện thoại
+          form.lookup-form(method="post" action="/order/lookup")
+            label
+              span Mã đơn
+              input(name="code" value=code placeholder="Ví dụ VT-A4K9Q2HF" maxlength="26" autocapitalize="characters" spellcheck="false" required)
+            label
+              span Số điện thoại đã dùng khi đặt
+              input(type="tel" name="phone" autocomplete="tel" maxlength="20" required)
+            button.guide-action(type="submit") Tra cứu
+
+        p.lookup-help Quên mã hoặc đổi thiết bị?
+          a(href="/contact?topic=existing") Nhờ hỗ trợ tìm lại đơn

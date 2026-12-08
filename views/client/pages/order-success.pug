@@ -9,10 +9,10 @@ block main
         header.receipt-header
           div
             h1 Đơn đặt tour
-            p.receipt-reference= orderDetail.code
-            if orderDetail.momoMode === "mock"
-              p MoMo giả lập
-          span(class=paid ? "receipt-status receipt-paid" : "receipt-status")= orderDetail.paymentStatusName
+            .receipt-code-row
+              p.receipt-reference= displayCode
+              button.receipt-copy-code(type="button" data-copy-order-code=displayCode hidden) Sao chép mã
+          span(class=paid ? "receipt-status receipt-paid" : "receipt-status")= paid && localPayment ? "Đã xác nhận thanh toán" : orderDetail.paymentStatusName
         dl.receipt-info
           div
             dt Khách hàng
@@ -29,10 +29,12 @@ block main
           div
             dt Ngày đặt
             dd= orderDetail.createdAtFormat
-          if orderDetail.note
+          if displayNote
             div
               dt Ghi chú
-              dd= orderDetail.note
+              dd= displayNote
+        if localPayment
+          p.receipt-note Không phát sinh giao dịch tiền thật.
         if orderDetail.latePayment && payment.paid > 0
           p.receipt-note
             | Hệ thống nhận tiền sau khi đơn đã hủy hoặc hết hạn giữ chỗ.
@@ -43,16 +45,22 @@ block main
           p.receipt-note Giữ chỗ đến #{holdDeadlineLabel}.
         if bank && payment.balance > 0 && !expired
           .receipt-note
-            p Chuyển khoản #{money(payment.balance)} với nội dung #{orderDetail.code}.
+            p Chuyển khoản #{money(payment.balance)} với nội dung #{displayCode}.
             p #{bank.name} · #{bank.accountName} · #{bank.accountNumber}
-        if paymentUnavailable && !paid && !expired
+        if paymentUnavailable && awaitingPayment
           p.receipt-note
             | Chưa xác nhận được thanh toán. Đơn hàng vẫn đang chờ thanh toán.
             a(href="/contact") Yêu cầu hỗ trợ
+        if gatewayPending
+          .receipt-note
+            if !paymentUnavailable
+              p Đang chờ cổng thanh toán xác nhận.
+            a(href=refreshUrl) Cập nhật trạng thái
+        if vnpayContinue
+          .receipt-note
+            a(href=vnpayContinue) Tiếp tục thanh toán VNPay
         if momoPending
           .receipt-note
-            if orderDetail.momoMode === "mock"
-              p MoMo giả lập trên máy này. Không phát sinh giao dịch thật.
             if momoUnavailable
               p Chưa thể mở cổng MoMo. Đơn hàng đang chờ thanh toán.
             else if orderDetail.momoResultCode
@@ -95,10 +103,10 @@ block main
             dt Tổng thanh toán
             dd= money(orderDetail.total)
           div
-            dt Đã thu ròng
+            dt= localPayment ? "Giá trị đã xác nhận" : "Đã thu ròng"
             dd= money(payment.paid)
           div
             dt Còn phải thu
             dd= money(payment.balance)
-        a.receipt-back(href="/order/lookup") Tra cứu đơn khác
+        a.receipt-back(href="/order/lookup") Xem đơn đã lưu
         a.receipt-back(href="/search") Xem thêm tour

@@ -7,8 +7,6 @@ block main
         div
             h1.box-title Tổng quan
             p.dashboard-description= systemName
-            if overview.demoOrders
-                p.dashboard-demo-note Đang có #{overview.demoOrders} đơn mẫu trong số liệu.
         if permissions.includes("tour-create")
             a.admin-primary-action(href="/" + pathAdmin + "/tour/create")
                 i.fa-solid.fa-plus(aria-hidden="true")

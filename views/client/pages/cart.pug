@@ -68,7 +68,7 @@ block main
                 label(for="methodMoney") Thanh toán tiền mặt khi đi tour
               .inner-item
                 input#methodMomo(value="momo" name="method" type="radio" disabled=!momoAvailable)
-                label(for="methodMomo") Ví MoMo#{momoMock ? " (giả lập)" : momoAvailable ? "" : " (chưa khả dụng)"}
+                label(for="methodMomo") Ví MoMo#{momoAvailable ? "" : " (chưa khả dụng)"}
               if momoAvailable
                 p.cart-method-note(data-momo-limit hidden) MoMo áp dụng cho đơn từ 1.000 đ đến 50 triệu đ.
               if zaloAvailable

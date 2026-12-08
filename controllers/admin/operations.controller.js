@@ -3,6 +3,7 @@ const Order = require("../../models/order.model");
 const Tour = require("../../models/tour.model");
 const Account = require("../../models/account-admin.model");
 const { pageOptions, paginationFor } = require("../../helpers/pagination.helper");
+const { displayOrderCode } = require("../../helpers/order-view.helper");
 const { displayDate } = require("../../helpers/operations.helper");
 
 module.exports.audit = async (req, res) => {
@@ -11,7 +12,7 @@ module.exports.audit = async (req, res) => {
   const entries = (kind, name) => [
     { $match: { "operations.0": { $exists: true } } },
     { $unwind: "$operations" },
-    { $project: { kind: { $literal: kind }, reference: "$" + name, entry: "$operations" } },
+    { $project: { kind: { $literal: kind }, reference: "$" + name, lookupCode: "$lookupCode", entry: "$operations" } },
   ];
   const [result] = await Departure.aggregate([
     ...entries("Đợt khởi hành", "departureDate"),
@@ -28,6 +29,10 @@ module.exports.audit = async (req, res) => {
   res.set("Cache-Control", "no-store");
   res.render("admin/pages/operations-audit", {
     pageTitle: "Nhật ký điều hành", pagination, displayDate,
-    rows: result.rows.map(row => ({ ...row, actor: actors.get(row.entry.actor) || "Hệ thống" })),
+    rows: result.rows.map(row => ({
+      ...row,
+      reference: row.kind === "Đơn hàng" ? displayOrderCode(row.reference, row.lookupCode) : row.reference,
+      actor: actors.get(row.entry.actor) || "Hệ thống",
+    })),
   });
 };

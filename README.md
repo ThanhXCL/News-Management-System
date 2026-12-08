@@ -35,11 +35,11 @@ Thêm một kết nối với `mongodb://127.0.0.1:27017/quan_ly_tour_du_lich`, 
 - Mở **Danh sách khách** ở từng đợt để xem đơn và bổ sung tên hành khách. Mục này yêu cầu quyền xem tour và xem đơn hàng. Bổ sung tên yêu cầu quyền cập nhật đơn.
 - Mở **Sổ thu và hoàn tiền** trong chi tiết đơn để ghi nhận tiền cọc, thanh toán phần còn lại hoặc khoản đã hoàn. Với giao dịch trực tuyến, hoàn tiền tại cổng và đối soát trước khi ghi sổ.
 - **Báo cáo theo đợt** hiển thị số khách, tỷ lệ lấp đầy, doanh số và tiền thu ròng. Khoản tiền của đơn nhiều tour được phân bổ theo giá trị giao dịch từng dòng. **Nhật ký điều hành** ghi người và thời gian cập nhật đợt, sửa giá, số chỗ, nhóm trạng thái và các khoản thu hoặc hoàn.
-- Trang khách có **Tra cứu đơn** tại `/order/lookup`, dùng mã đơn và số điện thoại.
+- Trang khách có **Tra cứu đơn** tại /order/lookup. Đơn mới có mã ngắn và được lưu trên trình duyệt đặt đơn. Trên thiết bị khác, dùng mã đơn và số điện thoại hoặc gửi yêu cầu hỗ trợ.
 
 ## Phương thức thanh toán trong giỏ hàng
 
-Tiền mặt có sẵn. ZaloPay và VNPay xuất hiện khi có đủ thông tin cổng thanh toán và địa chỉ website HTTPS. Với VNPay, đăng ký `GET /order/payment-vnpay-ipn` làm URL thông báo máy chủ. Trang khách quay về chỉ xem trạng thái. Để hiển thị lựa chọn chuyển khoản với thông tin nhận tiền, cấu hình `BANK_NAME`, `BANK_ACCOUNT_NAME` và `BANK_ACCOUNT_NUMBER` trong `.env`.
+Tiền mặt có sẵn. ZaloPay xuất hiện khi có đủ thông tin cổng thanh toán và địa chỉ website HTTPS. Để thử VNPay trên localhost, đặt `VNPAY_ENV=mock` rồi chọn **VNPay** trong giỏ hàng. Màn xác nhận cục bộ không thu tiền. Khi dùng cổng thật, đặt `VNPAY_ENV=live` và điền `VNPAY_TMNCODE`, `VNPAY_SECRET`, `VNPAY_URL` cùng địa chỉ website HTTPS. Với VNPay, đăng ký `GET /order/payment-vnpay-ipn` làm URL thông báo máy chủ. Trang khách quay về chỉ xem trạng thái. Để hiển thị lựa chọn chuyển khoản với thông tin nhận tiền, cấu hình `BANK_NAME`, `BANK_ACCOUNT_NAME` và `BANK_ACCOUNT_NUMBER` trong `.env`.
 
 Nếu dùng trình soạn thảo TinyMCE Cloud, đặt khóa của bạn trong `TINYMCE_API_KEY`. Có thể nhập nội dung bằng ô văn bản khi biến này để trống.
 
@@ -49,7 +49,7 @@ Thiết lập `GMAIL_USER` và `GMAIL_PASS` trong môi trường chạy nếu mu
 
 ## Cấu hình MoMo
 
-Với `MOMO_ENV=mock`, truy cập từ localhost và chọn **Ví MoMo (giả lập)** trong giỏ. Có thể mô phỏng thành công, thất bại rồi thử lại. Chế độ này dùng đơn MongoDB thật của môi trường local, không gọi API MoMo và không trừ tiền. Ứng dụng từ chối chế độ giả lập khi chạy với `NODE_ENV=production` hoặc trên địa chỉ máy chủ công khai.
+Với `MOMO_ENV=mock`, truy cập từ localhost và chọn **Ví MoMo** trong giỏ. Có thể mô phỏng thành công, thất bại rồi thử lại. Chế độ này dùng đơn MongoDB thật của môi trường local, không gọi API MoMo và không trừ tiền. Ứng dụng từ chối chế độ giả lập khi chạy với `NODE_ENV=production` hoặc trên địa chỉ máy chủ công khai.
 
 Với `MOMO_ENV=sandbox` hoặc `MOMO_ENV=production`, ví MoMo được bật khi điền `MOMO_PARTNER_CODE`, `MOMO_ACCESS_KEY`, `MOMO_SECRET_KEY` và cấu hình IPN HTTPS công khai. `WEBSITE_DOMAIN` là địa chỉ khách quay về sau thanh toán. `MOMO_IPN_URL` có thể dùng URL khác với miền này và phải trỏ tới `POST /order/payment-momo-ipn`. Mặc định ứng dụng gọi MoMo Sandbox. Chỉ đặt `MOMO_ENV=production` khi dùng thông tin đối tác production.
 

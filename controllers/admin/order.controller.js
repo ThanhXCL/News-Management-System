@@ -4,12 +4,12 @@ const Account = require("../../models/account-admin.model");
 const City = require("../../models/city.model");
 const { paymentMethodList, paymentStatusList, statusList, pathAdmin } = require("../../config/variable.config");
 const moment = require("moment");
-const { availableMethods, onlineMethods } = require("../../helpers/payment-method.helper");
+const { availableMethods, onlineMethods, isLocalPayment } = require("../../helpers/payment-method.helper");
 
 const { phone } = require("../../validates/request.validate");
 const { dateRange, escapeRegex } = require("../../helpers/list-filter.helper");
 const { paginate } = require("../../helpers/pagination.helper");
-const { formatOrder, formatOrders, setOrderTourImages } = require("../../helpers/order-view.helper");
+const { formatOrder, formatOrders, setOrderTourImages, displayOrderCode, orderCodeSearch, displayOrderNote } = require("../../helpers/order-view.helper");
 const { allowedStatuses } = require("../../helpers/order-status.helper");
 const { activeHoldFilter } = require("../../helpers/order-hold.helper");
 const releaseStock = require("../../helpers/release-stock.helper");
@@ -25,8 +25,10 @@ module.exports.list = async (req, res) => {
   const createdAt = dateRange(query.startDate, query.endDate);
   if (createdAt) find.createdAt = createdAt;
   if (typeof query.keyword === "string" && query.keyword.trim()) {
-    const search = new RegExp(escapeRegex(query.keyword.trim().slice(0, 100)), "i");
-    find.$or = [{ code: search }, { phone: search }, { fullName: search }];
+    const keyword = query.keyword.trim().slice(0, 100);
+    const search = new RegExp(escapeRegex(keyword), "i");
+    const codeSearch = new RegExp(escapeRegex(orderCodeSearch(keyword)), "i");
+    find.$or = [{ code: codeSearch }, { lookupCode: search }, { phone: search }, { fullName: search }];
   }
   const pagination = await paginate(Order, find, query);
   if (pagination.canonicalLink) return res.redirect(pagination.canonicalLink);
@@ -65,12 +67,13 @@ module.exports.detail = async (req, res) => {
   const [actors] = await Promise.all([
     Account.find({ _id: { $in: actorIds } }).select("fullName").lean(),
     orderCities(order.items),
+    setOrderTourImages([order]),
   ]);
   const actorNames = new Map(actors.map(actor => [String(actor._id), actor.fullName]));
-    setOrderTourImages([order]),
   res.render("admin/pages/order-detail", {
-    pageTitle: "Chi tiết đơn " + order.code,
+    pageTitle: "Chi tiết đơn " + order.displayCode,
     order,
+    localPayment: isLocalPayment(order),
     displayDate,
     payment: paidBalance(order),
     passengerGroups: passengers.map((key, index) => ({ key, label: ["Người lớn", "Trẻ em", "Em bé"][index] })),
@@ -101,8 +104,11 @@ module.exports.edit = async (req, res) => {
     await Promise.all([orderCities(orderDetail.items), setOrderTourImages([orderDetail])]);
 
     res.render("admin/pages/order-edit", {
-      pageTitle: `Đơn hàng: ${orderDetail.code}`,
+      pageTitle: "Đơn hàng " + displayOrderCode(orderDetail.code, orderDetail.lookupCode),
+      displayCode: displayOrderCode(orderDetail.code, orderDetail.lookupCode),
+      displayNote: displayOrderNote(orderDetail),
       orderDetail: orderDetail,
+      localPayment: isLocalPayment(orderDetail),
       paymentMethodList: paymentMethodList.filter(method =>
         method.value === orderDetail.paymentMethod || (!onlineMethods.has(method.value) && availableMethods()[method.value])),
       gatewayPayment: onlineMethods.has(orderDetail.paymentMethod),

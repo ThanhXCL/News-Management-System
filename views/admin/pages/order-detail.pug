@@ -10,7 +10,7 @@ block main
             a.dashboard-link(href=orderUrl + "/list")
                 i.fa-solid.fa-arrow-left(aria-hidden="true")
                 |  Danh sách đơn hàng
-            h1.box-title Đơn hàng #{order.code}
+            h1.box-title Đơn hàng #{order.displayCode}
             p.dashboard-description Đặt lúc #{displayDate(order.createdAt)}
         .order-detail-actions
             span(class="badge badge-" + order.statusInfo.color)= order.statusInfo.label
@@ -42,10 +42,12 @@ block main
                         dd.order-detail-note= order.note
         section.dashboard-panel(aria-labelledby="order-payment")
             h2.inner-title#order-payment Thanh toán
+            if localPayment
+                p.dashboard-description Không phát sinh giao dịch tiền thật.
             dl.order-detail-fields
                 div
                     dt Phương thức
-                    dd= order.paymentMethodName + (order.momoMode === "mock" ? " (giả lập)" : "")
+                    dd= order.paymentMethodName
                 div
                     dt Trạng thái
                     dd= order.paymentStatusName
@@ -65,7 +67,7 @@ block main
                 if order.momoTransId || order.gatewayTransId
                     div
                         dt Mã giao dịch
-                        dd= order.momoTransId || order.gatewayTransId
+                        dd= localPayment ? String(order.momoTransId || order.gatewayTransId || "").replace(/^mock-/, "") : order.momoTransId || order.gatewayTransId
 
     section.dashboard-panel(aria-labelledby="order-tours")
         h2.inner-title#order-tours Tour đã đặt (#{order.items.length})

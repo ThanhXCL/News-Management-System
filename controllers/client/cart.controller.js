@@ -5,7 +5,6 @@ const { isObjectIdOrHexString } = require("mongoose");
 const { expiredFeaturedIds } = require("../../helpers/featured-offer.helper");
 const { readOffer, displayDeparture } = require("../../helpers/departure-booking.helper");
 const { passengers } = require("../../helpers/operations.helper");
-const { mockEnabled } = require("../../helpers/momo.helper");
 const { availableMethods } = require("../../helpers/payment-method.helper");
 
 module.exports.cart = async (req, res) => {
@@ -14,7 +13,6 @@ module.exports.cart = async (req, res) => {
   res.render("client/pages/cart", {
     pageTitle: "Giỏ hàng",
     momoAvailable: methods.momo,
-    momoMock: mockEnabled(),
     zaloAvailable: methods.zalopay,
     vnpAvailable: methods.vnpay,
     bank: methods.bank

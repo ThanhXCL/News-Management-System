@@ -3,7 +3,7 @@ extends ../layouts/default.pug
 include ../mixins/order-tour-image.pug
 
 block main 
-    h1.box-title Đơn hàng: #{orderDetail.code}
+    h1.box-title Đơn hàng #{displayCode}
 
     if permissions.includes("order-view")
         a.dashboard-link(href="/" + pathAdmin + "/order/detail/" + orderDetail.id) Xem chi tiết đơn hàng
@@ -30,7 +30,7 @@ block main
                 input(type="tel" id="phone" name="phone" value=orderDetail.phone maxlength="30" autocomplete="tel" required)
             .inner-group.inner-two-col 
                 label(for="note" class="inner-label") Ghi chú
-                textarea(id="note" name="note") #{orderDetail.note}
+                textarea(id="note" name="note") #{displayNote}
             .inner-group 
                 label(for="paymentMethod" class="inner-label") Phương thức thanh toán
                 select(id="paymentMethod" name="paymentMethod" disabled=gatewayPayment || ledgerManaged)
@@ -47,7 +47,9 @@ block main
                             value=item.value
                             selected=(item.value == orderDetail.paymentStatus)
                             ) #{item.label}
-            if gatewayPayment
+            if localPayment
+                p.form-note Không phát sinh giao dịch tiền thật.
+            else if gatewayPayment
                 p.form-note Trạng thái thanh toán được xác nhận từ cổng thanh toán.
             .inner-group 
                 label(class="inner-label") Ngày đặt

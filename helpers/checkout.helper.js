@@ -5,10 +5,12 @@ const Tour = require("../models/tour.model");
 const Departure = require("../models/departure.model");
 const { readOffer, openDepartureFilter, futureDepartureFilter, displayDeparture } = require("./departure-booking.helper");
 const momo = require("./momo.helper");
-const { availableMethods, onlineMethods } = require("./payment-method.helper");
+const { availableMethods, onlineMethods, vnpayLocalEnabled } = require("./payment-method.helper");
 
 const { expiredFeaturedIds, salesPrice } = require("./featured-offer.helper");
 const { holdDeadline, unpaidHoldEnded, rollbackReservation } = require("./order-hold.helper");
+
+const { createLookupCode } = require("./guest-order.helper");
 
 const groups = ["Adult", "Children", "Baby"];
 
@@ -36,10 +38,13 @@ async function placeOrder(input, settings) {
   if (previous) return previous;
   if (!availableMethods()[paymentMethod]) throw new CheckoutError("Phương thức thanh toán chưa khả dụng.");
 
+  const localVNPay = paymentMethod === "vnpay" && vnpayLocalEnabled();
   const order = new Order({
-    fullName, phone, note, paymentMethod, checkoutId, checkoutHash,
+    fullName, phone, note, paymentMethod, checkoutId, checkoutHash, lookupCode: createLookupCode(),
     discount: 0, paymentStatus: "unpaid", status: "initial", inventoryReserved: true,
     momoMode: paymentMethod === "momo" ? (momo.mockEnabled() ? "mock" : "live") : undefined,
+    vnpayMode: paymentMethod === "vnpay" ? (localVNPay ? "mock" : "live") : undefined,
+    vnpayReturnToken: localVNPay ? randomBytes(24).toString("hex") : undefined,
     momoReturnToken: paymentMethod === "momo" ? randomBytes(24).toString("hex") : undefined,
   });
   order.code = "OD" + order.id.toUpperCase();
