@@ -6,7 +6,9 @@ const jwt = require("jsonwebtoken");
 const bcrypt = require("bcryptjs");
 
 process.env.MOMO_ENV = "mock";
+process.env.VNPAY_ENV = "mock";
 process.env.NODE_ENV = "test";
+process.env.OPENAI_API_KEY = "";
 process.env.HOST = "127.0.0.1";
 process.env.JWT_SECRECT = randomBytes(32).toString("hex");
 
@@ -56,12 +58,29 @@ async function fixtures() {
   assert.equal((await login.json()).code,'success');
   const auth = login.headers.get('set-cookie').split(';')[0];
   assert.equal((await send(base,'/admin/order/list',{auth:cookie(viewer)})).status,403);
+  const adminPages = [
+    "/admin/dashboard", "/admin/tour/list", "/admin/tour/create", "/admin/tour/trash",
+    "/admin/category/list", "/admin/category/create", "/admin/order/list", "/admin/departure",
+    "/admin/operations/report", "/admin/operations/audit", "/admin/user/list",
+    "/admin/contact/list", "/admin/contact/requests", "/admin/setting/list",
+    "/admin/setting/website-info", "/admin/setting/account-admin/list", "/admin/setting/account-admin/create",
+    "/admin/setting/role/list", "/admin/setting/role/create", "/admin/profile/edit", "/admin/profile/change-password",
+  ];
+  const publicPages = ["/", "/search", "/cam-nang", "/cart", "/contact", "/order/lookup",
+    "/admin/account/login", "/admin/account/forgot-password"];
+  for (const [paths, options] of [[adminPages, { auth }], [publicPages, {}]]) {
+    for (const path of paths) {
+      const page = await check(base, path, 200, options);
+      assert.match(await page.text(), /<title>[^<]+<\/title>/, path);
+    }
+  }
   const viewerDashboard = await check(base,'/admin/dashboard',200,{auth:cookie(viewer)});
   assert.doesNotMatch(await viewerDashboard.text(), /id="recent-orders"/);
   const contact = await check(base, "/contact", 200);
   const contactPage = await contact.text();
   assert.match(contactPage, /<h1>Liên hệ<\/h1>/);
   assert.match(contactPage, /name="topic"/);
+  assert.match(contactPage, /<input[^>]+name="phone"[^>]+\brequired\b/);
   const contactFields = {
     fullName: "Test Customer", email: "test-contact@example.com", phone: "090 000 0001",
     topic: "booking", message: "Cần tư vấn lịch khởi hành cho gia đình.",
@@ -70,6 +89,14 @@ async function fixtures() {
     method: "POST", form: { ...contactFields, email: "invalid" },
   });
   assert.match(await invalidContact.text(), /Vui lòng kiểm tra trường Email/);
+  const missingPhone = await check(base, "/contact", 400, {
+    method: "POST", form: { ...contactFields, phone: " " },
+  });
+  assert.match(await missingPhone.text(), /Vui lòng nhập số điện thoại\./);
+  const invalidPhone = await check(base, "/contact", 400, {
+    method: "POST", form: { ...contactFields, phone: "123" },
+  });
+  assert.match(await invalidPhone.text(), /Vui lòng nhập số điện thoại hợp lệ/);
   const sent = await check(base, "/contact", 303, { method: "POST", form: contactFields });
   assert.equal(sent.headers.get("location"), "/contact?sent=1");
   const success = await check(base, sent.headers.get("location"), 200);
@@ -116,6 +143,54 @@ async function fixtures() {
   assert.match(detailText, /Đón khách tại điểm hẹn/);
   assert.match(detailText, new RegExp('data-departure-id="' + secondSlot.id + '"'));
   assert.match(detailText, /275\.000 đ/);
+  const homeChat = await check(base, "/", 200);
+  assert.match(await homeChat.text(), /data-tour-chat/);
+  const getChat = async (message, extras = {}) => (await check(base, "/chat", 200, {
+    method: "POST", json: { message, ...extras },
+  })).json();
+  const tourHelp = await getChat("Test Managed giá bao nhiêu?");
+  assert.equal(tourHelp.mode, "catalog");
+  assert.equal(tourHelp.tours[0].name, managed.name);
+  assert.equal(tourHelp.tours[0].price, "250.000 đ / người lớn");
+  assert.equal(tourHelp.tours[0].path, "/tour/detail/" + managed.slug);
+  assert.ok(!Object.hasOwn(tourHelp.tours[0], "overview"));
+  const followUp = await getChat("Còn chỗ không?", { earlier: ["Test Managed"] });
+  assert.equal(followUp.tours[0].name, managed.name);
+  const unavailable = await getChat("Test Past");
+  assert.deepEqual(unavailable.tours, []);
+  const budgetChat = await getChat("Tour dưới 1 triệu");
+  assert.ok(budgetChat.tours.some(tour => tour.name === legacy.name || tour.name === managed.name));
+  const privateHelp = await getChat("Tra cứu đơn hàng của tôi");
+  assert.deepEqual(privateHelp.tours, []);
+  assert.ok(privateHelp.links.some(item => item.path === "/order/lookup"));
+  await check(base, "/chat", 400, { method: "POST", json: { message: "x".repeat(501) } });
+
+  const normalFetch = global.fetch;
+  process.env.OPENAI_API_KEY = "fixture-key";
+  try {
+    global.fetch = async (url, options) => {
+      if (url !== "https://api.openai.com/v1/responses") return normalFetch(url, options);
+      const payload = JSON.parse(options.body);
+      assert.equal(payload.store, false);
+      assert.ok(!payload.tools);
+      const input = JSON.parse(payload.input);
+      assert.doesNotMatch(input.question, /0900000001|guest@example\.com/);
+      assert.ok(input.publicTours.some(tour => tour.name === managed.name));
+      assert.ok(input.publicTours.every(tour => !Object.hasOwn(tour, "path") && !Object.hasOwn(tour, "phone")));
+      return Response.json({ status: "completed", output: [{ type: "message", content: [
+        { type: "output_text", text: "Bạn có thể tham khảo tour được gợi ý bên dưới." },
+      ] }] });
+    };
+    const aiHelp = await getChat("Test Managed 0900000001 guest@example.com");
+    assert.equal(aiHelp.mode, "ai");
+    assert.match(aiHelp.reply, /tour được gợi ý/);
+    global.fetch = (url, options) => url === "https://api.openai.com/v1/responses"
+      ? Promise.resolve(new Response(null, { status: 503 })) : normalFetch(url, options);
+    assert.equal((await getChat("Test Managed")).mode, "catalog");
+  } finally {
+    global.fetch = normalFetch;
+    delete process.env.OPENAI_API_KEY;
+  }
   const checkout = (tour, departureId, qty=1) => ({fullName:'Test Customer',phone:'0900000001',paymentMethod:'money',checkoutId:randomUUID(),
     items:[{tourId:tour.id,departureId,locationFrom:city.id,quantityAdult:qty}]});
   const place = (json, status=200) => check(base,'/order/create',status,{method:'POST',json});
@@ -140,10 +215,36 @@ async function fixtures() {
   duplicate.items.push({ ...duplicate.items[0], tourId: legacy.id.toUpperCase() });
   await place(duplicate, 400);
   const input = checkout(managed,slot.id);
-  const confirmed = await (await place(input)).json();
+  const booked = await place(input);
+  const browserCookie = booked.headers.get("set-cookie").split(";")[0];
+  assert.match(booked.headers.get("set-cookie"), /HttpOnly/);
+  const confirmed = await booked.json();
   await place(input);
   const created = await Order.findOne({code:confirmed.orderCode});
   assert.equal(created.total,250000);
+  assert.match(created.lookupCode, /^VT-[A-HJ-NP-Z2-9]{8}$/);
+  assert.equal(confirmed.receiptUrl, "/order/lookup/" + created.id);
+  const browserList = await check(base, "/order/lookup", 200, { auth: browserCookie });
+  const historyHtml = await browserList.text();
+  assert.match(historyHtml, /Đơn đã đặt trên trình duyệt này/);
+  assert.match(historyHtml, new RegExp(created.lookupCode));
+  assert.match(historyHtml, /Test Managed/);
+  assert.doesNotMatch(historyHtml, new RegExp(created.phone));
+  const browserReceipt = await check(base, confirmed.receiptUrl, 200, { auth: browserCookie });
+  assert.match(await browserReceipt.text(), new RegExp(created.lookupCode));
+  await check(base, confirmed.receiptUrl, 404);
+  const wrongPhone = await check(base, "/order/lookup", 404, {
+    method: "POST", form: { code: created.lookupCode, phone: "0900000009" },
+  });
+  assert.doesNotMatch(await wrongPhone.text(), /Test Managed/);
+  const shortLookup = await check(base, "/order/lookup", 200, {
+    method: "POST", form: { code: created.lookupCode, phone: created.phone },
+  });
+  assert.match(shortLookup.headers.get("set-cookie"), /tour_bookings=/);
+  const clear = await check(base, "/order/lookup/forget", 303, { method: "POST", auth: browserCookie });
+  assert.match(clear.headers.get("set-cookie"), /^tour_bookings=;/);
+  const findShort = await check(base, "/admin/order/list?keyword=" + created.lookupCode, 200, { auth });
+  assert.match(await findShort.text(), new RegExp(created.lookupCode));
   assert.equal((await Departure.findById(slot.id)).stockAdult,2);
   await check(base,'/order/lookup',200,{method:'POST',form:{code:created.code,phone:created.phone}});
   const edit = (order, status, paymentStatus, expected = 200) => check(base,'/admin/order/edit/'+order.id,expected,{auth,method:'PATCH',
@@ -154,12 +255,39 @@ async function fixtures() {
   const partial = await Order.findById(created.id);
   assert.equal(partial.paymentStatus,'partial');
   assert.equal(partial.paidAmount,50000);
+  const currentTourPhoto = "/assets/images/tours/ninh-binh-trang-an.jpg";
+  await Tour.updateOne({ _id: managed.id }, { $set: { avatar: currentTourPhoto } });
+  const bankOrder = await Order.create({
+    code: "ODBA0C", phone: "0900000099", paymentMethod: "bank", paymentStatus: "unpaid",
+    status: "cancel", total: 100000, items: [],
+  });
+  const savedBankName = process.env.BANK_NAME;
+  const savedBankAccount = process.env.BANK_ACCOUNT_NAME;
+  const savedBankNumber = process.env.BANK_ACCOUNT_NUMBER;
+  Object.assign(process.env, { BANK_NAME: "Test Transfer Bank", BANK_ACCOUNT_NAME: "Test account", BANK_ACCOUNT_NUMBER: "000001" });
+  try {
+    const receiptPath = "/order/success?" + new URLSearchParams({ orderCode: bankOrder.code, phone: bankOrder.phone });
+    const canceledReceipt = await check(base, receiptPath, 200);
+    assert.doesNotMatch(await canceledReceipt.text(), /Test Transfer Bank/);
+    await Order.updateOne({ _id: bankOrder.id }, { $set: { status: "initial" } });
+    const pendingReceipt = await check(base, receiptPath, 200);
+    assert.match(await pendingReceipt.text(), /Test Transfer Bank/);
+  } finally {
+    for (const [key, value] of Object.entries({
+      BANK_NAME: savedBankName, BANK_ACCOUNT_NAME: savedBankAccount, BANK_ACCOUNT_NUMBER: savedBankNumber,
+    })) {
+      if (value === undefined) delete process.env[key];
+      else process.env[key] = value;
+    }
+    await bankOrder.deleteOne();
+  }
   const detailUrl = "/admin/order/detail/" + created.id;
   const detail = await check(base, detailUrl, 200, { auth });
   assert.match(detail.headers.get("cache-control"), /no-store/);
   const content = await detail.text();
-  assert.ok(content.includes(created.code));
+  assert.ok(content.includes(created.lookupCode));
   assert.match(content, /Test Managed/);
+  assert.ok(content.includes(currentTourPhoto));
   assert.match(content, /Test City/);
   assert.match(content, /Test reference/);
   assert.match(content, /50\.000 đ/);
@@ -176,7 +304,9 @@ async function fixtures() {
   await check(base, "/admin/order/edit/" + created.id, 403, { auth: readerAuth });
   for (const path of ["/admin/order/list", "/admin/dashboard"]) {
     const source = await check(base, path, 200, { auth });
-    assert.ok((await source.text()).includes(detailUrl));
+    const html = await source.text();
+    assert.ok(html.includes(detailUrl));
+    assert.ok(html.includes(currentTourPhoto));
   }
   assert.match((await record(partial,'refund',50000)).headers.get('location'), /payment=saved/);
   const refunded = await Order.findById(created.id);
@@ -204,7 +334,16 @@ async function fixtures() {
   const filterContents = await filterResult.text();
   assert.match(filterContents, /value="confirmed"/);
   assert.match(filterContents, /value="in_progress"/);
-  assert.ok(filterContents.includes(confirmedOrder.code));
+  assert.ok(filterContents.includes("VT-0805"));
+  assert.doesNotMatch(filterContents, /DEMO-0805/);
+  const aliasSearch = await check(base, "/admin/order/list?keyword=VT-0805", 200, { auth });
+  assert.match(await aliasSearch.text(), /VT-0805/);
+  for (const code of ["VT-0805", "DEMO-0805"]) {
+    const receipt = await check(base, "/order/lookup", 200, {
+      method: "POST", form: { code, phone: confirmedOrder.phone },
+    });
+    assert.match(await receipt.text(), /VT-0805/);
+  }
   const details = {
     fullName: confirmedOrder.fullName, phone: confirmedOrder.phone, paymentMethod: "money",
     paymentStatus: "unpaid", status: "in_progress",
@@ -268,7 +407,13 @@ async function fixtures() {
   const mockInput = { ...checkout(night), paymentMethod: "momo" };
   const mocked = await (await place(mockInput)).json();
   const mockOrder = await Order.findOne({ code: mocked.orderCode });
-  assert.match(await (await check(base, mocked.paymentUrl, 200)).text(), /Ví MoMo giả lập/);
+  const momoPage = await (await check(base, mocked.paymentUrl, 200)).text();
+  assert.match(momoPage, /Thanh toán MoMo/);
+  assert.match(momoPage, /không trừ tiền trong ví/);
+  assert.doesNotMatch(momoPage, /giả lập/i);
+  const cartPage = await (await check(base, "/cart", 200)).text();
+  assert.match(cartPage, /Ví MoMo/);
+  assert.doesNotMatch(cartPage, /giả lập/i);
   const submitMock = result => check(base, "/order/payment-momo-mock", 303, {
     method: "POST", form: { token: mockOrder.momoReturnToken, result },
   });
@@ -295,6 +440,35 @@ async function fixtures() {
   assert.equal(latePaid.latePayment, true);
   assert.equal((await Tour.findById(night.id)).stockAdult, 2);
 
+  const vnpayCart = await check(base, "/cart", 200);
+  assert.match(await vnpayCart.text(), /value="vnpay"/);
+  const localTour = await makeTour("Test Local VNPay", future);
+  const localResult = await (await place({ ...checkout(localTour), paymentMethod: "vnpay" })).json();
+  const localOrder = await Order.findOne({ code: localResult.orderCode });
+  assert.equal(localOrder.vnpayMode, "mock");
+  assert.match(localResult.paymentUrl, /^\/order\/payment-vnpay-confirm\?token=/);
+  const confirmation = await check(base, localResult.paymentUrl, 200);
+  const confirmationHtml = await confirmation.text();
+  assert.match(confirmationHtml, /Thanh toán VNPay/);
+  assert.match(confirmationHtml, /không phát sinh giao dịch tiền thật/);
+  const confirmVNPay = result => check(base, "/order/payment-vnpay-confirm", 303, {
+    method: "POST", form: { token: localOrder.vnpayReturnToken, result },
+  });
+  const rejected = await confirmVNPay("failure");
+  assert.equal((await Order.findById(localOrder.id)).paymentStatus, "unpaid");
+  const retry = await check(base, rejected.headers.get("location"), 200);
+  assert.match(await retry.text(), /Tiếp tục thanh toán VNPay/);
+  const accepted = await confirmVNPay("success");
+  const afterVNPay = await Order.findById(localOrder.id);
+  assert.equal(afterVNPay.paymentStatus, "paid");
+  const receipt = await check(base, accepted.headers.get("location"), 200);
+  assert.match(await receipt.text(), /Đã xác nhận thanh toán/);
+  await confirmVNPay("success");
+  assert.equal(+(await Order.findById(localOrder.id)).paidAt, +afterVNPay.paidAt);
+  assert.equal((await Tour.findById(localTour.id)).stockAdult, 2);
+
+  process.env.VNPAY_ENV = "live";
+  await check(base, localResult.paymentUrl, 404);
   process.env.WEBSITE_DOMAIN = "https://checkout.example.test";
   process.env.VNPAY_URL = "https://pay.example.test";
   process.env.VNPAY_TMNCODE = "TESTSHOP";
