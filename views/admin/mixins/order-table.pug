@@ -48,7 +48,7 @@ mixin orderTable(orders, showActions)
                             div= order.paymentMethodName
                             div= order.paymentStatusName
                         td(data-label="Trạng thái")
-                            div(class=`badge badge-${order.statusInfo.color}`)= order.statusInfo.label
+                            span.badge.order-status-badge(class=`badge-${order.statusInfo.color}`)= order.statusInfo.label
                         td.inner-center(data-label="Ngày đặt")
                             div= order.createdAtTime
                             div= order.createdAtDate

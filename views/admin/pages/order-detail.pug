@@ -13,7 +13,7 @@ block main
             h1.box-title Đơn hàng #{order.displayCode}
             p.dashboard-description Đặt lúc #{displayDate(order.createdAt)}
         .order-detail-actions
-            span(class="badge badge-" + order.statusInfo.color)= order.statusInfo.label
+            span.badge.order-status-badge(class="badge-" + order.statusInfo.color)= order.statusInfo.label
             if permissions.includes("order-edit")
                 a.admin-primary-action(href=orderUrl + "/edit/" + order.id)
                     i.fa-regular.fa-pen-to-square(aria-hidden="true")

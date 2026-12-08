@@ -210,6 +210,17 @@ body { color: var(--workspace-ink); }
 .table-2 thead tr th { background: #edf2fb; }
 .table-2 tbody tr:nth-child(even) { background: #fafcff; }
 .table-2 tbody tr:hover { background: #f1f6ff; }
+
+.order-status-badge {
+    padding: 5px 9px;
+    border-radius: 6px;
+    line-height: 1.4;
+    white-space: nowrap;
+}
+.order-status-badge.badge-blue { background: #dbeafe; color: #1e40af; }
+.order-status-badge.badge-orange { background: #ffedd5; color: #9a3412; }
+.order-status-badge.badge-green { background: #d1fae5; color: #065f46; }
+.order-status-badge.badge-red { background: #fee2e2; color: #991b1b; }
 .form-note {
     grid-column: 1 / -1;
     padding: 10px 12px;
