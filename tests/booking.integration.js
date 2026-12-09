@@ -21,6 +21,8 @@ const Order = require("../models/order.model");
 const Role = require("../models/role.model");
 const Setting = require("../models/setting-website-info.model");
 const Tour = require("../models/tour.model");
+const { migrateRolePermissions, rolePermissionVersion } = require("../helpers/role-permissions.helper");
+const { initializeRoleHierarchy, STAFF, MANAGER, SYSTEM } = require("../helpers/role-hierarchy.helper");
 const { permissionList } = require("../config/variable.config");
 const { reconcileOrderHolds } = require("../helpers/order-hold.helper");
 const { recordGatewayPayment } = require("../helpers/gateway-payment.helper");
@@ -49,7 +51,7 @@ async function fixtures() {
   server = app.listen(0,'127.0.0.1');
   await once(server,'listening');
   const base = 'http://127.0.0.1:' + server.address().port;
-  const adminRole = await Role.create({name:'Test admin',permissions:permissionList.map(permission=>permission.value)});
+  const adminRole = await Role.create({name:'Test admin',level:SYSTEM,permissions:permissionList.map(permission=>permission.value)});
   const viewerRole = await Role.create({name:'Test viewer',permissions:['dashboard-view']});
   const password = randomUUID() + '@Z';
   const admin = await Account.create({fullName:'Test Admin',email:'admin@example.test',role:adminRole.id,status:'active',password:await bcrypt.hash(password,10)});
@@ -58,6 +60,147 @@ async function fixtures() {
   assert.equal((await login.json()).code,'success');
   const auth = login.headers.get('set-cookie').split(';')[0];
   assert.equal((await send(base,'/admin/order/list',{auth:cookie(viewer)})).status,403);
+  const presetCases = [
+    { name: "Theo dõi nhận tin", old: ["contact-view"], expected: ["newsletter-view"],
+      allowed: ["/admin/contact/list"], blocked: ["/admin/contact/requests"] },
+    { name: "Theo dõi danh mục tour", old: ["category-view", "tour-view"], expected: ["category-view", "tour-view"],
+      allowed: ["/admin/category/list", "/admin/tour/list"], blocked: ["/admin/departure", "/admin/tour/create"] },
+    { name: "Theo dõi đơn hàng", old: ["dashboard-view", "order-view", "user-view"],
+      expected: ["dashboard-view", "order-view", "user-view"],
+      allowed: ["/admin/dashboard", "/admin/order/list", "/admin/user/list"], blocked: ["/admin/operations/report", "/admin/contact/list"] },
+  ];
+  for (const preset of presetCases) {
+    preset.role = await Role.create({ name: "[Demo] " + preset.name, description: "Nhóm mẫu", permissions: preset.old });
+  }
+  const existingContactRole = await Role.create({ name: "Test legacy contact", permissions: ["contact-view"] });
+  const specificContactRole = await Role.create({
+    name: "Test contact requests only", permissions: ["contact-request-view"], permissionVersion: rolePermissionVersion,
+  });
+  await migrateRolePermissions();
+  await migrateRolePermissions();
+  for (const [index, preset] of presetCases.entries()) {
+    const migrated = await Role.findById(preset.role.id);
+    assert.equal(migrated.name, preset.name);
+    assert.doesNotMatch(migrated.description, /Nhóm mẫu/);
+    assert.deepEqual(migrated.permissions, preset.expected);
+    const person = await Account.create({
+      fullName: "Preset test", email: "preset-" + index + "@example.test", role: migrated.id, status: "active",
+    });
+    const auth = cookie(person);
+    for (const url of preset.allowed) await check(base, url, 200, { auth });
+    for (const url of preset.blocked) await check(base, url, 403, { auth });
+  }
+  assert.deepEqual((await Role.findById(existingContactRole.id)).permissions, ["contact-request-view", "newsletter-view"]);
+  assert.deepEqual((await Role.findById(specificContactRole.id)).permissions, ["contact-request-view"]);
+  const roleListPage = await (await check(base, "/admin/setting/role/list", 200, { auth })).text();
+  assert.doesNotMatch(roleListPage, /\[Demo\]/i);
+  assert.match(roleListPage, /Quyền được cấp/);
+  const operationsRole = await Role.create({ name: "Quản lý vận hành", permissions: [
+    "dashboard-view", "category-view", "category-create", "category-edit", "tour-view", "tour-create",
+    "tour-edit", "order-view", "order-edit", "user-view", "departure-view", "departure-edit", "departure-report-view",
+  ] });
+  await initializeRoleHierarchy();
+  await initializeRoleHierarchy();
+  assert.equal((await Role.findById(operationsRole.id)).level, MANAGER);
+  const manager = await Account.create({ fullName: "Test manager", email: "manager@example.test",
+    role: operationsRole.id, status: "active" });
+  const managerAuth = cookie(manager);
+  const roleForm = { name: "Nhân viên theo ca", level: STAFF, permissions: ["order-view"] };
+  const freshRoleResponse = await check(base, "/admin/setting/role/create", 200, {
+    method: "POST", auth: managerAuth, json: roleForm,
+  });
+  assert.equal((await freshRoleResponse.json()).code, "success");
+  const subordinate = await Role.findOne({ name: roleForm.name });
+  assert.equal(subordinate.level, STAFF);
+  await check(base, "/admin/setting/role/create", 403, {
+    method: "POST", auth: managerAuth, json: { ...roleForm, level: MANAGER },
+  });
+  await check(base, "/admin/setting/role/create", 403, {
+    method: "POST", auth: managerAuth, json: { ...roleForm, permissions: ["website-manage"] },
+  });
+  await check(base, "/admin/setting/role/edit/" + operationsRole.id, 403, {
+    method: "PATCH", auth: managerAuth, json: roleForm,
+  });
+  await check(base, "/admin/setting/role/edit/" + subordinate.id, 403, {
+    method: "PATCH", auth: managerAuth, json: { ...roleForm, level: MANAGER },
+  });
+  const accountInput = { fullName: "Nhân viên mới", email: "subordinate@example.test", role: subordinate.id,
+    status: "active", password: password };
+  const createdStaff = await check(base, "/admin/setting/account-admin/create", 200, {
+    method: "POST", auth: managerAuth, json: accountInput,
+  });
+  assert.equal((await createdStaff.json()).code, "success");
+  const staff = await Account.findOne({ email: accountInput.email });
+  assert.equal(staff.role, subordinate.id);
+  await check(base, "/admin/order/list", 200, { auth: cookie(staff) });
+  await check(base, "/admin/setting/role/list", 403, { auth: cookie(staff) });
+  for (const target of [admin, manager]) {
+    await check(base, "/admin/setting/account-admin/edit/" + target.id, 403, {
+      method: "PATCH", auth: managerAuth, json: accountInput,
+    });
+  }
+  const staffEditPath = "/admin/setting/account-admin/edit/" + staff.id;
+  await check(base, staffEditPath, 403, {
+    method: "PATCH", auth: managerAuth, json: { ...accountInput, role: adminRole.id },
+  });
+  const staffPermissionsUrl = "/admin/setting/account-admin/" + staff.id + "/permissions";
+  const roleAccessPage = await (await check(base, "/admin/setting/role/list", 200, { auth: managerAuth })).text();
+  assert.match(roleAccessPage, /Cấp quyền theo tài khoản/);
+  assert.match(roleAccessPage, /<optgroup label="Nhân viên">/);
+  assert.doesNotMatch(roleAccessPage, /<optgroup label="Quản lý">/);
+  assert.ok(roleAccessPage.includes('value="' + staff.id + '"'));
+  assert.ok(!roleAccessPage.includes('value="' + manager.id + '"') && !roleAccessPage.includes('value="' + admin.id + '"'));
+  const systemRolePage = await (await check(base, "/admin/setting/role/list", 200, { auth })).text();
+  assert.match(systemRolePage, /<optgroup label="Quản lý">/);
+  assert.match(systemRolePage, /<optgroup label="Nhân viên">/);
+  const filteredAccounts = await (await check(base, "/admin/setting/account-admin/list?status=active&keyword=subordinate", 200, { auth: managerAuth })).text();
+  assert.match(filteredAccounts, /value="subordinate"/);
+  assert.match(filteredAccounts, /subordinate@example\.test/);
+  assert.doesNotMatch(filteredAccounts, /manager@example\.test/);
+  const pickedStaff = await check(base, "/admin/setting/role/list?accountId=" + staff.id, 303, { auth: managerAuth });
+  assert.equal(pickedStaff.headers.get("location"), staffPermissionsUrl);
+  await check(base, "/admin/setting/role/list?accountId=" + admin.id, 403, { auth: managerAuth });
+  const accountsAlias = await check(base, "/admin/setting/account-admin", 303, { auth: managerAuth });
+  assert.equal(accountsAlias.headers.get("location"), "/admin/setting/account-admin/list");
+  const permissionsPage = await check(base, staffPermissionsUrl, 200, { auth: managerAuth });
+  const permissionsHtml = await permissionsPage.text();
+  assert.match(permissionsHtml, /Tự chọn từng quyền/);
+  assert.ok(permissionsHtml.includes('class="admin-back-link" href="/admin/setting/account-admin/list"'));
+  assert.ok(permissionsHtml.includes('href="' + staffEditPath + '">Tài khoản quản trị</a>'));
+  const staffProfile = await check(base, staffEditPath, 200, { auth: managerAuth });
+  assert.match(await staffProfile.text(), /Nhân viên mới/);
+  await check(base, staffPermissionsUrl, 403, { auth: cookie(staff) });
+  await check(base, "/admin/setting/account-admin/" + manager.id + "/permissions", 403, { auth: managerAuth });
+  const updateStaffPermissions = (expected, mode, permissions, revision, auth = managerAuth) =>
+    check(base, staffPermissionsUrl, expected, { method: "POST", auth, form: { mode, ...(permissions ? { permissions } : {}), revision } });
+  await updateStaffPermissions(403, "custom", "website-manage", staff.updatedAt.toISOString());
+  await updateStaffPermissions(303, "custom", "category-view", staff.updatedAt.toISOString());
+  await check(base, "/admin/category/list", 200, { auth: cookie(staff) });
+  await check(base, "/admin/order/list", 403, { auth: cookie(staff) });
+  await updateStaffPermissions(409, "group", "", staff.updatedAt.toISOString());
+  let grantedStaff = await Account.findById(staff.id);
+  assert.deepEqual(grantedStaff.permissionOverrides, ["category-view"]);
+  await updateStaffPermissions(303, "custom", "website-manage", grantedStaff.updatedAt.toISOString(), auth);
+  grantedStaff = await Account.findById(staff.id);
+  await updateStaffPermissions(403, "group", "", grantedStaff.updatedAt.toISOString());
+  const reset = await check(base, staffPermissionsUrl, 303, {
+    method: "POST", auth, form: { mode: "group", revision: grantedStaff.updatedAt.toISOString() },
+  });
+  assert.match(reset.headers.get("location"), /permissions\?saved=1$/);
+  await check(base, "/admin/order/list", 200, { auth: cookie(staff) });
+  await check(base, "/admin/category/list", 403, { auth: cookie(staff) });
+  const editedStaff = await check(base, staffEditPath, 200, {
+    method: "PATCH", auth: managerAuth, json: { ...accountInput, status: "inactive" },
+  });
+  assert.equal((await editedStaff.json()).code, "success");
+  assert.equal((await Account.findById(staff.id)).status, "inactive");
+  const assignForm = await (await check(base, "/admin/setting/account-admin/create", 200, { auth: managerAuth })).text();
+  assert.ok(assignForm.includes(subordinate.id));
+  assert.ok(!assignForm.includes(adminRole.id) && !assignForm.includes(operationsRole.id));
+  const upperCreated = await check(base, "/admin/setting/role/create", 200, {
+    method: "POST", auth, json: { name: "Quản lý đơn hàng", level: MANAGER, permissions: ["order-view", "role-manage", "account-manage"] },
+  });
+  assert.equal((await upperCreated.json()).code, "success");
   const adminPages = [
     "/admin/dashboard", "/admin/tour/list", "/admin/tour/create", "/admin/tour/trash",
     "/admin/category/list", "/admin/category/create", "/admin/order/list", "/admin/departure",
@@ -66,6 +209,16 @@ async function fixtures() {
     "/admin/setting/website-info", "/admin/setting/account-admin/list", "/admin/setting/account-admin/create",
     "/admin/setting/role/list", "/admin/setting/role/create", "/admin/profile/edit", "/admin/profile/change-password",
   ];
+  for (const [page, parent] of [
+    ["/admin/tour/list", "/admin/dashboard"],
+    ["/admin/tour/trash", "/admin/tour/list"],
+    ["/admin/category/create", "/admin/category/list"],
+    ["/admin/setting/role/create", "/admin/setting/role/list"],
+    ["/admin/profile/change-password", "/admin/profile/edit"],
+  ]) {
+    const response = await check(base, page, 200, { auth });
+    assert.ok((await response.text()).includes('class="admin-back-link" href="' + parent + '"'), page);
+  }
   const publicPages = ["/", "/search", "/cam-nang", "/cart", "/contact", "/order/lookup",
     "/admin/account/login", "/admin/account/forgot-password"];
   for (const [paths, options] of [[adminPages, { auth }], [publicPages, {}]]) {
@@ -135,7 +288,10 @@ async function fixtures() {
   } });
   const home = await check(base, "/", 200);
   assert.match(await home.text(), /class="product-detail-link"[^>]*href="\/tour\/detail\/[^"]+"/);
-  const tourPage = await check(base, "/tour/detail/" + managed.slug + "?departure=" + secondSlot.id, 200);
+  const filteredSearch = await check(base, "/search?price=275000-275000", 200);
+  const selectedTourUrl = "/tour/detail/" + managed.slug + "?departure=" + secondSlot.id;
+  assert.ok((await filteredSearch.text()).includes('href="' + selectedTourUrl + '"'));
+  const tourPage = await check(base, selectedTourUrl, 200);
   const detailText = await tourPage.text();
   assert.match(detailText, /data-book-now[^>]*>Đặt tour ngay/);
   assert.match(detailText, /<h1 id="tour-name">Test Managed<\/h1>/);
@@ -286,11 +442,17 @@ async function fixtures() {
   const detail = await check(base, detailUrl, 200, { auth });
   assert.match(detail.headers.get("cache-control"), /no-store/);
   const content = await detail.text();
+  assert.ok(content.includes('class="admin-back-link" href="/admin/order/list"'));
+  const editPage = await check(base, "/admin/order/edit/" + created.id, 200, { auth });
+  assert.ok((await editPage.text()).includes('class="admin-back-link" href="' + detailUrl + '"'));
   assert.ok(content.includes(created.lookupCode));
   assert.match(content, /Test Managed/);
   assert.ok(content.includes(currentTourPhoto));
   assert.match(content, /Test City/);
   assert.match(content, /Test reference/);
+  assert.match(content, /Ghi nhận khoản thu/);
+  assert.match(content, /Đơn được tạo/);
+  assert.doesNotMatch(content, /Khoản thu trước khi mở sổ/);
   assert.match(content, /50\.000 đ/);
   assert.ok(content.includes("/admin/order/edit/" + created.id));
   await check(base, detailUrl, 403, { auth: cookie(viewer) });
@@ -301,7 +463,9 @@ async function fixtures() {
     role: orderReader.id, status: "active" });
   const readerAuth = cookie(reader);
   const readerPage = await check(base, detailUrl, 200, { auth: readerAuth });
-  assert.doesNotMatch(await readerPage.text(), /Cập nhật đơn/);
+  const readerPageHtml = await readerPage.text();
+  assert.doesNotMatch(readerPageHtml, /Cập nhật đơn|Sửa thông tin khách/);
+  assert.ok(content.includes("/admin/order/edit/" + created.id + "#customer-info"));
   await check(base, "/admin/order/edit/" + created.id, 403, { auth: readerAuth });
   for (const path of ["/admin/order/list", "/admin/dashboard"]) {
     const source = await check(base, path, 200, { auth });
@@ -327,12 +491,18 @@ async function fixtures() {
   await edit(pending,'confirmed','unpaid');
   await edit(pending,'in_progress','unpaid');
   await edit(pending,'done','unpaid',409);
-  await edit(pending,'done','paid');
+  await edit(pending,'done','paid',400);
+  const awaitingReceipt = await Order.findById(pending.id);
+  assert.match((await record(awaitingReceipt, "receipt", awaitingReceipt.total)).headers.get("location"), /payment=saved/);
+  const readyToComplete = await Order.findById(pending.id);
+  await edit(readyToComplete,'done','paid');
   assert.equal((await Order.findById(pending.id)).status,'done');
   const confirmedOrder = await Order.create({
     code: "DEMO-0805", fullName: "An", phone: "0000010805", status: "confirmed", paymentMethod: "money",
     paymentStatus: "unpaid", total: 100000, subTotal: 100000, discount: 0, isDemo: true,
   });
+  const unpaidDetail = await check(base, "/admin/order/detail/" + confirmedOrder.id, 200, { auth });
+  assert.match(await unpaidDetail.text(), /Chưa ghi nhận khoản thu hoặc hoàn tiền cho đơn này/);
   const filterResult = await check(base, "/admin/order/list?status=confirmed", 200, { auth });
   const filterContents = await filterResult.text();
   assert.match(filterContents, /value="confirmed"/);
@@ -378,8 +548,26 @@ async function fixtures() {
   const adminPrices = await (await check(base,'/admin/tour/list?price=2m-4m',200,{auth})).text();
   assert.match(adminPrices,/Test Pricing Difference/);
   assert.match(adminPrices,/2\.000\.000 đ/);
-  await check(base,'/admin/departure/'+slot.id+'/roster',200,{auth});
-  await check(base,'/admin/operations/report',200,{auth});
+  const rosterUrl = "/admin/departure/" + slot.id + "/roster";
+  const rosterOrder = await Order.findOne({ "items.departureId": slot.id, status: "initial" });
+  const roster = await (await check(base, rosterUrl, 200, { auth })).text();
+  assert.match(roster, /Đơn đặt thuộc đợt này/);
+  assert.match(roster, /Cập nhật khách/);
+  const savedGuests = await check(base, rosterUrl, 303, {
+    method: "POST", auth, form: { orderId: rosterOrder.id, revision: rosterOrder.updatedAt.toISOString(), guestNames: "Nguyễn Khách thử" },
+  });
+  const savedRoster = await (await check(base, savedGuests.headers.get("location"), 200, { auth })).text();
+  assert.match(savedRoster, /Đã lưu tên hành khách/);
+  assert.match(savedRoster, /<li>Nguyễn Khách thử<\/li>/);
+  assert.match(savedRoster, /Cập nhật khách/);
+  const report = await (await check(base, "/admin/operations/report?perPage=5", 200, { auth })).text();
+  const departuresCount = await Departure.countDocuments();
+  assert.match(report, /Tổng hợp theo bộ lọc/);
+  assert.ok(report.includes('<dd class="dashboard-metric-value">' + departuresCount + '</dd>'));
+  assert.ok(report.includes("/admin/departure/" + slot.id + "/roster"));
+  const emptyReport = await (await check(base, "/admin/operations/report?startDate=2000-01-01&endDate=2000-01-02", 200, { auth })).text();
+  assert.match(emptyReport, /Chưa có đợt khởi hành trong khoảng đã chọn/);
+  assert.doesNotMatch(emptyReport, /Tổng hợp theo bộ lọc/);
 
   const night = await makeTour("Test Hold", future);
   const abandonedInput = checkout(night);
@@ -477,6 +665,10 @@ async function fixtures() {
   await confirmVNPay("success");
   assert.equal(+(await Order.findById(localOrder.id)).paidAt, +afterVNPay.paidAt);
   assert.equal((await Tour.findById(localTour.id)).stockAdult, 2);
+  const localDetail = await check(base, "/admin/order/detail/" + localOrder.id, 200, { auth });
+  const localDetailHtml = await localDetail.text();
+  assert.match(localDetailHtml, /VNPay nội bộ/);
+  assert.doesNotMatch(localDetailHtml, /Chưa ghi nhận khoản thu hoặc hoàn tiền/);
 
   process.env.VNPAY_ENV = "live";
   await check(base, localResult.paymentUrl, 404);
@@ -536,6 +728,84 @@ async function fixtures() {
   assert.equal((await changedPrice.json()).reason, "refresh-cart");
   const correct = await (await place({ ...checkout(promo), expectedTotal: 120000 })).json();
   assert.equal((await Order.findOne({ code: correct.orderCode })).total, 120000);
+  const adjustTour = await makeTour("Test Roster Adjustment", future);
+  const adjustSlot = await makeSlot(adjustTour, "open", 3);
+  const adjustment = await (await place(checkout(adjustTour, adjustSlot.id, 2))).json();
+  const adjustmentOrder = await Order.findOne({ code: adjustment.orderCode });
+  const changeGuests = async (order, quantityAdult, guestNames) => {
+    const result = await check(base, "/admin/departure/" + adjustSlot.id + "/roster", 303, {
+      method: "POST", auth, form: { orderId: order.id, revision: order.updatedAt.toISOString(),
+        fullName: "Nguyễn Khách mới", quantityAdult, quantityChildren: 0, quantityBaby: 0, guestNames },
+    });
+    return result.headers.get("location");
+  };
+  assert.match(await changeGuests(adjustmentOrder, 4, ""), /guestUpdate=stock/);
+  assert.equal((await Departure.findById(adjustSlot.id)).stockAdult, 1);
+  const stillTwo = await Order.findById(adjustmentOrder.id);
+  assert.equal(stillTwo.total, 500000);
+  assert.match(await changeGuests(stillTwo, 3, "Nguyễn Khách mới"), /guestUpdate=saved/);
+  assert.equal((await Departure.findById(adjustSlot.id)).stockAdult, 0);
+  const withThree = await Order.findById(adjustmentOrder.id);
+  assert.equal(withThree.total, 750000);
+  assert.equal(withThree.fullName, "Nguyễn Khách mới");
+  assert.match(await changeGuests(stillTwo, 1, ""), /guestUpdate=stale/);
+  await edit(withThree, "confirmed", "paid", 400);
+  const unpaidAdjustment = await Order.findById(withThree.id);
+  assert.equal(unpaidAdjustment.paymentStatus, "unpaid");
+  assert.equal(unpaidAdjustment.paidAmount, 0);
+  await record(unpaidAdjustment, "receipt", 600000);
+  const partPaid = await Order.findById(adjustmentOrder.id);
+  assert.match(await changeGuests(partPaid, 2, ""), /guestUpdate=refund/);
+  assert.match(await changeGuests(partPaid, 3, "Tên khách đã sửa"), /guestUpdate=saved/);
+  const renamed = await Order.findById(adjustmentOrder.id);
+  assert.equal(renamed.total, 750000);
+  await record(renamed, "refund", 100000);
+  const refundedAdjustment = await Order.findById(adjustmentOrder.id);
+  assert.match(await changeGuests(refundedAdjustment, 2, "Tên khách đã sửa"), /guestUpdate=saved/);
+  await reconcileOrderHolds();
+  const reduced = await Order.findById(adjustmentOrder.id);
+  assert.equal(reduced.total, 500000);
+  assert.equal(reduced.paidAmount, 500000);
+  assert.equal(reduced.paymentStatus, "paid");
+  assert.equal((await Departure.findById(adjustSlot.id)).stockAdult, 1);
+  const unusedTour = await makeTour("Test Unused Trash", future);
+  const departureTour = await makeTour("Test Trash With Departure", future);
+  const linkedSlot = await makeSlot(departureTour, "open", 3);
+  const orderTour = await makeTour("Test Trash With Legacy Booking", future);
+  const linkedOrder = await (await place(checkout(orderTour))).json();
+  await check(base, "/admin/tour/destroy/" + unusedTour.id, 404, { auth, method: "DELETE" });
+  for (const tour of [unusedTour, departureTour, orderTour]) {
+    const trash = await check(base, "/admin/tour/delete/" + tour.id, 200, { auth, method: "PATCH" });
+    assert.equal((await trash.json()).code, "success");
+  }
+  await check(base, "/tour/detail/" + unusedTour.slug, 404);
+  await check(base, "/admin/tour/delete/" + unusedTour.id, 404, { auth, method: "PATCH" });
+  const trashPage = await (await check(base, "/admin/tour/trash?keyword=Test Unused Trash", 200, { auth })).text();
+  assert.match(trashPage, /Thùng rác tour/);
+  assert.match(trashPage, /Test Unused Trash/);
+  assert.match(trashPage, /Xóa vĩnh viễn/);
+  const absentFromList = await (await check(base, "/admin/tour/list?keyword=Test Unused Trash", 200, { auth })).text();
+  assert.doesNotMatch(absentFromList, new RegExp('/admin/tour/delete/' + unusedTour.id));
+  await check(base, "/admin/tour/undo/" + unusedTour.id, 200, { auth, method: "PATCH" });
+  await check(base, "/tour/detail/" + unusedTour.slug, 200);
+  const afterRestore = await (await check(base, "/admin/tour/trash?keyword=Test Unused Trash", 200, { auth })).text();
+  assert.match(afterRestore, /Không tìm thấy tour phù hợp/);
+  await check(base, "/admin/tour/delete/" + unusedTour.id, 200, { auth, method: "PATCH" });
+  for (const tour of [departureTour, orderTour]) {
+    const blocked = await check(base, "/admin/tour/destroy/" + tour.id, 409, { auth, method: "DELETE" });
+    assert.equal((await blocked.json()).code, "error");
+    assert.ok(await Tour.exists({ _id: tour.id, deleted: true }));
+  }
+  const blockedBatch = await check(base, "/admin/tour/change-multi", 409, {
+    method: "PATCH", auth, json: { value: "destroy", ids: [unusedTour.id, departureTour.id] },
+  });
+  assert.equal((await blockedBatch.json()).code, "error");
+  assert.ok(await Tour.exists({ _id: unusedTour.id, deleted: true }));
+  assert.ok(await Departure.exists({ _id: linkedSlot.id }));
+  assert.ok(await Order.exists({ code: linkedOrder.orderCode }));
+  const safeDelete = await check(base, "/admin/tour/destroy/" + unusedTour.id, 200, { auth, method: "DELETE" });
+  assert.equal((await safeDelete.json()).code, "success");
+  assert.equal(await Tour.findById(unusedTour.id), null);
   console.log("Đạt: đăng nhập, phân quyền, lịch cũ và lịch đợt, đặt đồng thời, thử lại, báo cáo, lọc giá, thu cọc và hoàn tiền, trạng thái, hết hạn, phục hồi giữ chỗ, MoMo giả lập, thông báo VNPay và ZaloPay mô phỏng, và hết ưu đãi.");
 }
 
