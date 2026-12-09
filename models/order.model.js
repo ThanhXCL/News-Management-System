@@ -53,6 +53,7 @@ const schema = new mongoose.Schema(
 );
 
 schema.index({ "items.departureId": 1 });
+schema.index({ "items.tourId": 1 });
 schema.index({ status: 1, paymentStatus: 1, holdExpiresAt: 1 });
 schema.index({ reservationState: 1, reservationDeadline: 1 });
 schema.index({ code: 1, phone: 1 });

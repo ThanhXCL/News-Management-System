@@ -2,6 +2,8 @@ const Category = require("../../models/category.model");
 const categoryHelper = require("../../helpers/category.helper");
 const City = require("../../models/city.model");
 const Tour = require("../../models/tour.model");
+const Departure = require("../../models/departure.model");
+const Order = require("../../models/order.model");
 const AccountAdmin = require("../../models/account-admin.model");
 const moment = require('moment');
 const slugify = require('slugify');
@@ -10,7 +12,7 @@ const { tourPrices, dateRange, escapeRegex, applyDatesAndCreator } = require("..
 const { findAdminOffers } = require("../../helpers/catalog-filter.helper");
 const { paginate } = require("../../helpers/pagination.helper");
 const { isObjectIdOrHexString } = require("mongoose");
-const { passengers, operation } = require("../../helpers/operations.helper");
+const { passengers, operation, displayDate } = require("../../helpers/operations.helper");
 
 module.exports.list = async (req, res) => {
   const find = { deleted: false };
@@ -85,35 +87,22 @@ module.exports.trash = async (req, res) => {
     find.slug = new RegExp(escapeRegex(slugify(keyword.trim().slice(0, 100))), "i");
   }
   const pagination = await paginate(Tour, find, req.query);
+  if (pagination.canonicalLink) return res.redirect(pagination.canonicalLink);
   const tourList = await Tour.find(find).sort({ deletedAt: -1, _id: -1 })
     .skip(pagination.skip).limit(pagination.limit);
 
+  const actorIds = [...new Set(tourList.map(item => item.deletedBy).filter(isObjectIdOrHexString))];
+  const actors = await AccountAdmin.find({ _id: { $in: actorIds } }).select("fullName").lean();
+  const names = new Map(actors.map(actor => [String(actor._id), actor.fullName]));
   for (const item of tourList) {
-    if (item.createdBy) {
-      const infoAccount = await AccountAdmin.findOne({
-        _id: item.createdBy
-      })
-      if (infoAccount) {
-        item.createdByFullName = infoAccount.fullName;
-      }
-    }
-
-    if (item.deletedBy) {
-      const infoAccount = await AccountAdmin.findOne({
-        _id: item.deletedBy
-      })
-      if (infoAccount) {
-        item.deletedByFullName = infoAccount.fullName;
-      }
-    }
-
-    item.createdAtFormat = moment(item.createdAt).format("HH:mm - DD/MM/YYYY");
-    item.deletedAtFormat = moment(item.deletedAt).format("HH:mm - DD/MM/YYYY");
+    item.deletedByFullName = names.get(String(item.deletedBy));
+    item.deletedAtFormat = displayDate(item.deletedAt);
   }
 
   res.render("admin/pages/tour-trash", {
     pageTitle: "Thùng rác tour",
     tourList,
+    filtered: Boolean(find.slug),
     pagination
   });
 }
@@ -282,17 +271,16 @@ module.exports.deletePatch = async (req, res) => {
   try {
     const id = req.params.id;
 
-    await Tour.updateOne({
-      _id: id,
-    }, {
-      deleted: true,
-      deletedAt: Date.now(),
-      deletedBy: req.account.id
+    const result = await Tour.updateOne({ _id: id, deleted: false }, {
+      $set: { deleted: true, deletedAt: new Date(), deletedBy: req.account.id },
     });
+    if (!result.matchedCount) {
+      return res.status(404).json({ code: "error", message: "Tour không tồn tại hoặc đã ở trong thùng rác." });
+    }
 
     res.json({
       code: "success",
-      message: "Xoá tour thành công!"
+      message: "Đã chuyển tour vào thùng rác."
     })
   } catch (error) {
     res.json({
@@ -306,11 +294,13 @@ module.exports.undoPatch = async (req, res) => {
   try {
     const id = req.params.id;
 
-    await Tour.updateOne({
-      _id: id, deleted: true,
-    }, {
-      deleted: false,
+    const result = await Tour.updateOne({ _id: id, deleted: true }, {
+      $set: { deleted: false },
+      $unset: { deletedAt: 1, deletedBy: 1 },
     });
+    if (!result.matchedCount) {
+      return res.status(404).json({ code: "error", message: "Tour không còn trong thùng rác." });
+    }
 
     res.json({
       code: "success",
@@ -324,25 +314,36 @@ module.exports.undoPatch = async (req, res) => {
   }
 }
 
-module.exports.destroyDelete = async (req, res) => {
-  try {
-    const id = req.params.id;
-
-    await Tour.deleteOne({
-      _id: id, deleted: true,
-    });
-
-    res.json({
-      code: "success",
-      message: "Đã xoá vĩnh viễn!"
-    })
-  } catch (error) {
-    res.json({
-      code: "error",
-      message: "Dữ liệu không hợp lệ!"
-    })
+async function destroyTrashedTours(res, ids) {
+  if (!Array.isArray(ids) || !ids.length || !ids.every(isObjectIdOrHexString)) {
+    return res.status(400).json({ code: "error", message: "Dữ liệu không hợp lệ!" });
   }
+
+  const trashed = await Tour.find({ _id: { $in: ids }, deleted: true }).select("_id").lean();
+  if (trashed.length !== new Set(ids.map(id => id.toLowerCase())).size) {
+    return res.status(404).json({ code: "error", message: "Có tour không còn trong thùng rác. Hãy tải lại danh sách." });
+  }
+
+  const tourIds = trashed.map(tour => String(tour._id));
+  const [departure, order] = await Promise.all([
+    Departure.exists({ tourId: { $in: tourIds } }),
+    Order.exists({ "items.tourId": { $in: tourIds }, $or: [{ deleted: false }, { reservationState: "pending" }] }),
+  ]);
+  if (departure || order) {
+    return res.status(409).json({
+      code: "error",
+      message: "Tour còn đợt khởi hành hoặc đơn liên quan. Hãy giữ tour trong thùng rác hoặc chuyển sang ngừng bán.",
+    });
+  }
+
+  const deleted = await Tour.deleteMany({ _id: { $in: tourIds }, deleted: true });
+  if (!deleted.deletedCount) {
+    return res.status(409).json({ code: "error", message: "Danh sách tour vừa thay đổi. Hãy tải lại trang." });
+  }
+  return res.json({ code: "success", message: "Đã xoá vĩnh viễn " + deleted.deletedCount + " tour." });
 }
+
+module.exports.destroyDelete = (req, res) => destroyTrashedTours(res, [req.params.id]);
 
 module.exports.changeMultiPatch = async (req, res) => {
   try {
@@ -371,29 +372,21 @@ module.exports.changeMultiPatch = async (req, res) => {
         })
         res.json({
           code: "success",
-          message: "Đã xoá thành công!"
+          message: "Đã chuyển các tour vào thùng rác."
         })
         break;
       case "undo":
-        await Tour.updateMany({
-          _id: { $in: ids }, deleted: true
-        }, {
-          deleted: false
-        })
+        await Tour.updateMany({ _id: { $in: ids }, deleted: true }, {
+          $set: { deleted: false },
+          $unset: { deletedAt: 1, deletedBy: 1 },
+        });
         res.json({
           code: "success",
           message: "Đã khôi phục thành công!"
         })
         break;
       case "destroy":
-        await Tour.deleteMany({
-          _id: { $in: ids }, deleted: true
-        })
-        res.json({
-          code: "success",
-          message: "Đã xoá vĩnh viễn!"
-        })
-        break;
+        return await destroyTrashedTours(res, ids);
       default:
         res.json({
           code: "error",

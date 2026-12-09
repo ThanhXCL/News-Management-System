@@ -9,7 +9,7 @@ block main
         - const canDelete = permissions.includes("tour-delete")
         - const bulkActions = []
         - if (canEdit) bulkActions.push({ label: "Hoạt động", value: "active" }, { label: "Tạm dừng", value: "inactive" })
-        - if (canDelete) bulkActions.push({ label: "Xóa", value: "delete" })
+        - if (canDelete) bulkActions.push({ label: "Chuyển vào thùng rác", value: "delete" })
 
 
         //- Section 4
@@ -147,7 +147,7 @@ block main
                                                 a.inner-edit(href="/" + pathAdmin + "/tour/edit/" + item.id aria-label="Sửa tour " + item.name)
                                                     i.fa-regular.fa-pen-to-square(aria-hidden="true")
                                             if canDelete
-                                                button.inner-delete(type="button" aria-label="Xóa tour " + item.name button-delete data-api="/" + pathAdmin + "/tour/delete/" + item.id)
+                                                button.inner-delete(type="button" aria-label="Chuyển vào thùng rác: " + item.name title="Chuyển vào thùng rác" button-delete data-api="/" + pathAdmin + "/tour/delete/" + item.id)
                                                     i.fa-regular.fa-trash-can(aria-hidden="true")
         //- End Section 6
 

@@ -1177,7 +1177,11 @@ if (listButtonDestroy.length > 0) {
         })
           .then(res => res.json())
           .then(data => {
-            drawNotify(data.code, data.message);
+            if (data.code !== "success") {
+                notify.error(data.message);
+                return;
+              }
+              drawNotify(data.code, data.message);
             window.location.reload();
           })
       }
@@ -1244,6 +1248,7 @@ if (changMulti) {
     })
 
     if (value && ids.length > 0) {
+      if (value === "destroy" && !confirm("Xóa vĩnh viễn các mục đã chọn? Hành động này không thể khôi phục.")) return;
       const dataFinal = {
         value: value,
         ids: ids,
@@ -1258,6 +1263,10 @@ if (changMulti) {
       })
         .then(res => res.json())
         .then(data => {
+          if (data.code !== "success") {
+            notify.error(data.message);
+            return;
+          }
           drawNotify(data.code, data.message);
           window.location.reload();
         })
