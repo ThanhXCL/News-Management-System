@@ -8,7 +8,7 @@ header.header
         a.admin-public-link(href="/")
             i.fa-solid.fa-arrow-up-right-from-square(aria-hidden="true")
             span Xem website
-        a.inner-account(href="/" + pathAdmin + "/profile/edit" aria-label="Thông tin tài khoản")
+        a.inner-account(href="/" + pathAdmin + "/profile/edit" aria-label="Thông tin tài khoản" title=[account.fullName, account.roleName].filter(Boolean).join(" · "))
             .inner-avatar
                 if account.avatar
                     img(src=account.avatar alt="")

@@ -29,6 +29,11 @@ html
 
         //- Main
         main.main#admin-content
+            if typeof adminBack !== "undefined"
+                nav.admin-back-nav(aria-label="Điều hướng trang trước")
+                    a.admin-back-link(href=adminBack.href aria-label="Quay lại " + adminBack.label)
+                        i.fa-solid.fa-arrow-left(aria-hidden="true")
+                        span= adminBack.label
             block main
         //- End Main
         

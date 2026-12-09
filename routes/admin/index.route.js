@@ -17,6 +17,7 @@ const { verifyToken, requireAnyPermission: allow } = authMiddleware;
 
 router.use('/account', accountRoutes);
 router.use(verifyToken);
+router.use(require("../../middlewares/admin/back-navigation.middleware"));
 router.get('/', (req, res) => {
   const pages = [
     ["dashboard-view", "dashboard"], ["tour-view", "tour/list"],
