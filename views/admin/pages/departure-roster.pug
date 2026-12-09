@@ -1,54 +1,108 @@
 extends ../layouts/default.pug
 
 block main
-    h1.box-title Danh sách khách khởi hành
-    .dashboard-panel
-        h2= (tour && tour.name) || "Tour đã lưu trữ"
-        p #{displayDate(departure.departureDate)} · #{(city && city.name) || "—"} · #{states[departure.status]}
+    -
+        const canEdit = permissions.includes("order-edit")
+        const money = amount => amount.toLocaleString("vi-VN") + " đ"
+        const tourName = (tour && tour.name) || "Tour đã lưu trữ"
+        const feedback = {
+            saved: "Đã lưu tên hành khách.",
+            stale: "Đơn vừa thay đổi. Hãy kiểm tra rồi thử lại.",
+            invalid: "Kiểm tra tên người đặt, số lượng và danh sách hành khách. Cần ít nhất một khách và mỗi tên tối đa 120 ký tự.",
+            stock: "Đợt không còn đủ chỗ hoặc lịch đã thay đổi. Kiểm tra số chỗ còn lại rồi thử lại.",
+            locked: "Đơn này hiện chỉ cho phép sửa tên người đặt và tên hành khách.",
+            refund: "Tổng tiền mới thấp hơn số tiền đã thu. Ghi nhận phần hoàn tiền trong đơn trước khi giảm số khách."
+        }
+        const passengerLabels = ["Người lớn", "Trẻ em", "Em bé"]
+        const namedGuests = totals.roster.reduce((sum, row) => sum + ((row.item.guestNames && row.item.guestNames.length) || 0), 0)
+    header.dashboard-head.roster-heading
+        div
+            h1.box-title Danh sách khách khởi hành
+        if permissions.includes("tour-edit")
+            a.admin-primary-action(href=listUrl + "/" + departure._id + "/edit") Sửa đợt khởi hành
+
+    section.dashboard-panel.roster-panel(aria-labelledby="roster-tour")
+        .roster-panel-head
+            h2#roster-tour= tourName
+            span.roster-status= states[departure.status]
+        dl.roster-facts
+            div
+                dt Khởi hành
+                dd= displayDate(departure.departureDate)
+            div
+                dt Thành phố đón
+                dd= (city && city.name) || "Chưa cập nhật"
+            div
+                dt Hướng dẫn viên
+                dd= departure.guide || "Chưa phân công"
         if departure.pickupNote
-            p Điểm hẹn: #{departure.pickupNote}
-        p Hướng dẫn viên: #{departure.guide || "Chưa phân công"}
-        p #{totals.orders} đơn · #{totals.guests} khách · #{bookedSeats(departure)} chỗ đã giữ
-        a(href=listUrl) Quay lại danh sách
-    - const feedback = { saved: "Đã lưu danh sách khách.", stale: "Đơn vừa thay đổi. Hãy kiểm tra rồi thử lại.", invalid: "Số tên không được vượt quá khách đã đặt. Mỗi tên tối đa 120 ký tự." }
+            p.roster-pickup
+                strong Điểm hẹn
+                |  · #{departure.pickupNote}
+        .roster-counts
+            span #[strong= totals.orders] đơn
+            span #[strong= bookedSeats(departure)] chỗ đã giữ
+            span #[strong #{namedGuests}/#{totals.guests}] khách đã có tên
+
     if typeof guestUpdate === "string" && Object.hasOwn(feedback, guestUpdate)
-        p(role="status")= feedback[guestUpdate]
-    if totals.roster.length
-        .table-2.table-compact(tabindex="0" role="region" aria-label="Khách theo đợt")
-            table
-                thead
-                    tr
-                        each heading in ["Mã đơn", "Người đặt", "Điện thoại", "Người lớn", "Trẻ em", "Em bé", "Đã thu phân bổ", "Tên hành khách"]
-                            th= heading
-                tbody
-                    each row in totals.roster
-                        tr
-                            td
-                                if permissions.includes("order-edit")
-                                    a(href="/admin/order/edit/" + row.order._id)= displayOrderCode(row.order.code, row.order.lookupCode)
-                                else
-                                    = displayOrderCode(row.order.code, row.order.lookupCode)
-                            td= row.order.fullName
-                            td= row.order.phone
-                            each group in passengers
-                                td= row.item["quantity"+group] || 0
-                            td= row.paid.toLocaleString("vi-VN") + " đ"
-                            td
-                                if row.item.guestNames && row.item.guestNames.length
-                                    ul
-                                        each name in row.item.guestNames
-                                            li= name
-                                else
-                                    span Chưa nhập
-                                if permissions.includes("order-edit")
-                                    details
-                                        summary Sửa danh sách
-                                        form.operations-guests(method="post" action=listUrl + "/" + departure._id + "/roster")
-                                            input(type="hidden" name="orderId" value=row.order._id)
-                                            input(type="hidden" name="revision" value=row.order.updatedAt.toISOString())
-                                            label
-                                                span Mỗi người một dòng
-                                                textarea(name="guestNames" rows="3")= (row.item.guestNames || []).join("\n")
-                                            button(type="submit") Lưu tên
-    else
-        p.admin-empty Đợt này chưa có khách đặt.
+        p.roster-feedback(class=guestUpdate === "saved" ? "roster-feedback-success" : "roster-feedback-error" role=guestUpdate === "saved" ? "status" : "alert")= feedback[guestUpdate]
+
+    section.roster-orders(aria-labelledby="roster-orders-title")
+        h2#roster-orders-title Đơn đặt thuộc đợt này
+        if totals.roster.length
+            each row in totals.roster
+                - const names = row.item.guestNames || []
+                article.dashboard-panel.roster-booking(id="guest-order-" + row.order._id)
+                    header.roster-panel-head
+                        h3= row.order.fullName
+                        a.dashboard-link(href="/" + pathAdmin + "/order/detail/" + row.order._id)= displayOrderCode(row.order.code, row.order.lookupCode)
+                    dl.roster-facts.roster-booking-facts
+                        div
+                            dt Điện thoại
+                            dd= row.order.phone || "—"
+                        div
+                            dt Số khách
+                            dd= passengers.map((group, index) => ({ label: passengerLabels[index], count: row.item["quantity" + group] })).filter(group => group.count > 0).map(group => group.count + " " + group.label.toLowerCase()).join(" · ") || "0"
+                        div
+                            dt Đã thu cho đợt
+                            dd= money(row.paid)
+                    .roster-passengers
+                        h4 Hành khách #[span.roster-status #{names.length}/#{row.guestCount} có tên]
+                        if names.length
+                            ul
+                                each name in names
+                                    li= name
+                        else
+                            p Chưa có tên hành khách.
+                        if canEdit
+                            - const canAdjust = canAdjustGuests(row.order, departure)
+                            details(open=focusOrder === String(row.order._id) && guestUpdate !== "saved")
+                                summary.dashboard-link Cập nhật khách
+                                form.operations-guests.roster-editor(method="post" action=listUrl + "/" + departure._id + "/roster"
+                                    data-other-total=row.order.items.reduce((sum, item) => sum + bookedValue(item), 0) - bookedValue(row.item)
+                                    data-discount=(row.order.discount || 0) data-paid=paidBalance(row.order).paid)
+                                    input(type="hidden" name="orderId" value=row.order._id)
+                                    input(type="hidden" name="revision" value=row.order.updatedAt.toISOString())
+                                    label
+                                        span Tên người đặt
+                                        input(type="text" name="fullName" required minlength="2" maxlength="100" value=row.order.fullName)
+                                    if canAdjust
+                                        .roster-quantities
+                                            each group, index in passengers
+                                                label
+                                                    span= passengerLabels[index]
+                                                    input(type="number" name="quantity" + group min="0" max=(row.item["quantity" + group] || 0) + (departure["stock" + group] || 0) step="1" required
+                                                        value=row.item["quantity" + group] || 0 data-guest-price=row.item["priceNew" + group] || 0)
+                                        p.roster-pricing(aria-live="polite")
+                                            span Tổng tiền của đơn
+                                            strong(data-adjusted-total)= money(row.order.total || 0)
+                                            span(data-adjusted-balance) Còn phải thu #{money(paidBalance(row.order).balance)}
+                                        small.roster-editor-note Tính theo đơn giá lúc đặt. Ghi thu hoặc hoàn tiền trong chi tiết đơn.
+                                    else
+                                        small.roster-editor-note Số lượng được giữ theo giao dịch trực tuyến hoặc trạng thái hiện tại của chuyến.
+                                    label
+                                        span Tên hành khách (mỗi người một dòng)
+                                        textarea(name="guestNames" rows="3")= names.join("\n")
+                                    button.admin-primary-action(type="submit") Lưu danh sách
+        else
+            p.admin-empty Đợt này chưa có khách đặt.

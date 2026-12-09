@@ -3,10 +3,13 @@ extends ../layouts/default.pug
 include ../mixins/order-tour-image.pug
 
 block main 
-    h1.box-title Đơn hàng #{displayCode}
-
-    if permissions.includes("order-view")
-        a.dashboard-link(href="/" + pathAdmin + "/order/detail/" + orderDetail.id) Xem chi tiết đơn hàng
+    - const money = value => (Number(value) || 0).toLocaleString("vi-VN") + " đ"
+    header.dashboard-head.order-edit-head
+        div
+            h1.box-title Cập nhật đơn #{displayCode}
+            p.dashboard-description Đặt lúc #{displayDate(orderDetail.createdAt)}
+        if permissions.includes("order-view")
+            a.dashboard-link(href="/" + pathAdmin + "/order/list") Danh sách đơn hàng
 
     if orderDetail.expiredAt
         p.form-note Đơn đã hết hạn giữ chỗ vào #{displayDate(orderDetail.expiredAt)}.
@@ -16,13 +19,12 @@ block main
         p.operations-error Khoản thu đến sau khi hết giữ chỗ. Đối soát và ghi nhận hoàn tiền cho khách.
 
     //- Section 8
-    .section-8 
+    .section-8.order-edit-panel
         form(id="order-edit-form")
             input(type="hidden" name="revision" value=orderDetail.updatedAt.toISOString())
-            .inner-group(style="display: none;")
-                label(for="id" class="inner-label") Id
-                input(type="text" id="id" name="id" value=orderDetail.id)
-            .inner-group 
+            input(type="hidden" name="id" value=orderDetail.id)
+            h2.order-edit-section.inner-two-col Thông tin khách và đơn hàng
+            .inner-group#customer-info
                 label(for="fullName" class="inner-label") Tên khách hàng
                 input(type="text" id="fullName" name="fullName" value=orderDetail.fullName minlength="2" maxlength="100" autocomplete="name" required)
             .inner-group 
@@ -40,20 +42,12 @@ block main
                             selected=(item.value == orderDetail.paymentMethod)
                             ) #{item.label}
             .inner-group 
-                label(for="paymentStatus" class="inner-label") Trạng thái thanh toán
-                select(id="paymentStatus" name="paymentStatus" disabled=gatewayPayment || ledgerManaged)
-                    each item in paymentStatusList
-                        option(
-                            value=item.value
-                            selected=(item.value == orderDetail.paymentStatus)
-                            ) #{item.label}
-            if localPayment
-                p.form-note Không phát sinh giao dịch tiền thật.
-            else if gatewayPayment
-                p.form-note Trạng thái thanh toán được xác nhận từ cổng thanh toán.
-            .inner-group 
-                label(class="inner-label") Ngày đặt
-                input(type="datetime-local" value=orderDetail.createdAtFormat readonly)
+                span.inner-label Trạng thái thanh toán
+                p.form-note= paymentStatusName
+                if gatewayPayment
+                    p.form-note Cập nhật theo giao dịch từ cổng thanh toán.
+                else
+                    a.dashboard-link(href="#payment-ledger") Ghi nhận thu hoặc hoàn tiền
             .inner-group 
                 label(for="status" class="inner-label") Trạng thái
                 p.form-note Xác nhận → Đang thực hiện → Hoàn thành sau khi thu đủ.
@@ -63,7 +57,8 @@ block main
                             value=item.value
                             selected=(item.value == orderDetail.status)
                             ) #{item.label}
-            .inner-group 
+            h2.order-edit-section.inner-two-col Tour và tổng tiền
+            .inner-group
                 label(class="inner-label") Danh sách tour
                 .inner-order-list
                     each item in orderDetail.items
@@ -72,9 +67,12 @@ block main
                             .inner-order-content 
                                 .inner-order-name #{item.name}
                                 .inner-order-text 
-                                    div Người lớn: #{item.quantityAdult} x #{item.priceNewAdult.toLocaleString("vi-VN")}đ
-                                    div Trẻ em: #{item.quantityChildren} x #{item.priceNewChildren.toLocaleString("vi-VN")}đ
-                                    div Em bé: #{item.quantityBaby} x #{item.priceNewBaby.toLocaleString("vi-VN")}đ
+                                    if item.quantityAdult
+                                        div Người lớn: #{item.quantityAdult} × #{money(item.priceNewAdult)}
+                                    if item.quantityChildren
+                                        div Trẻ em: #{item.quantityChildren} × #{money(item.priceNewChildren)}
+                                    if item.quantityBaby
+                                        div Em bé: #{item.quantityBaby} × #{money(item.priceNewBaby)}
                                     div Ngày khởi hành: #{item.departureDateFormat}
                                     div Khởi hành tại: #{item.cityName}
                                     if item.pickupNote
@@ -82,19 +80,22 @@ block main
             .inner-group 
                 label(class="inner-label") Thanh toán
                 .inner-order-total 
-                    div Tạm tính: #{orderDetail.subTotal.toLocaleString("vi-VN")}đ
-                    div Giảm: #{orderDetail.discount.toLocaleString("vi-VN")}đ
-                    //- div Mã giảm: TOURMUAHE2024
-                    div Thanh toán: <span class="inner-hl">#{orderDetail.total.toLocaleString("vi-VN")}đ</span>
-            .inner-button.inner-two-col 
-                button Cập nhật
-        .inner-back
-            a(href=`/${pathAdmin}/order/list`) Quay lại danh sách 
-    section.dashboard-panel#payment-ledger(aria-labelledby="payment-ledger-title")
+                    div Tạm tính: #{money(orderDetail.subTotal)}
+                    if orderDetail.discount
+                        div Giảm: #{money(orderDetail.discount)}
+                    div Tổng đơn: #[strong= money(orderDetail.total)]
+                    a.dashboard-link(href="#payment-ledger") Xem sổ thu và hoàn tiền
+            .inner-button.inner-two-col
+                button(type="submit") Lưu thay đổi
+    section.dashboard-panel.order-edit-ledger#payment-ledger(aria-labelledby="payment-ledger-title")
         h2#payment-ledger-title Sổ thu và hoàn tiền
-        p
-            strong Đã thu ròng: #{payment.paid.toLocaleString("vi-VN")} đ
-            |  · Còn phải thu: #{payment.balance.toLocaleString("vi-VN")} đ
+        dl.roster-facts
+            div
+                dt Đã thu ròng
+                dd= money(payment.paid)
+            div
+                dt Còn phải thu
+                dd= money(payment.balance)
         - const feedback = { saved: "Đã ghi vào sổ.", invalid: "Kiểm tra loại giao dịch, số tiền và chứng từ.", stale: "Đơn đã thay đổi. Kiểm tra số dư trước khi gửi lại.", limit: "Khoản này vượt quá số dư hoặc cần thực hiện qua cổng thanh toán." }
         if Object.hasOwn(feedback, paymentFeedback || "")
             p(class=paymentFeedback === "saved" ? "" : "operations-error" role="status")= feedback[paymentFeedback]
@@ -103,18 +104,18 @@ block main
                 each entry in orderDetail.paymentEntries
                     li #{displayDate(entry.at)} · #{entry.kind === "receipt" ? "Thu" : "Hoàn"} #{entry.amount.toLocaleString("vi-VN")} đ · #{entry.reference}
         if (payment.balance > 0 && !gatewayPayment) || payment.paid > 0
-            form.operations-filter(method="post" action="/" + pathAdmin + "/order/" + orderDetail.id + "/payment")
+            form.operations-filter.order-ledger-form(method="post" action="/" + pathAdmin + "/order/" + orderDetail.id + "/payment")
                 input(type="hidden" name="revision" value=orderDetail.updatedAt.toISOString())
                 label
                     span Khoản ghi nhận
                     select(name="kind" required)
                         if payment.balance > 0 && !gatewayPayment
-                            option(value="receipt") Thu tiền hoặc tiền cọc
+                            option(value="receipt" data-limit=payment.balance) Thu tiền hoặc tiền cọc
                         if payment.paid > 0
-                            option(value="refund") Hoàn tiền đã thực hiện
+                            option(value="refund" data-limit=payment.paid) Hoàn tiền đã thực hiện
                 label
                     span Số tiền (đ)
-                    input(type="number" name="amount" min="1" step="1" required)
+                    input(type="number" name="amount" min="1" max=(payment.balance > 0 && !gatewayPayment ? payment.balance : payment.paid) step="1" required)
                 label
                     span Mã chứng từ hoặc ghi chú
                     input(type="text" name="reference" minlength="3" maxlength="160" required)

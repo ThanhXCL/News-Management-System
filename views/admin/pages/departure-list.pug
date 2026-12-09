@@ -6,7 +6,7 @@ block main
         h1.box-title Điều hành đợt khởi hành
         if permissions.includes("tour-edit")
             a.admin-primary-action(href=listUrl + "/new") Tạo đợt khởi hành
-    form.operations-filter(method="get")
+    form.operations-filter.departure-filter(method="get" action=listUrl aria-label="Lọc đợt khởi hành")
         label
             span Tour
             select(name="tourId")
@@ -19,14 +19,16 @@ block main
                 option(value="") Tất cả trạng thái
                 each label, value in states
                     option(value=value selected=query.status === value)= label
-        label
-            span Từ ngày
-            input(type="date" name="startDate" value=query.startDate)
-        label
-            span Đến ngày
-            input(type="date" name="endDate" value=query.endDate)
-        button.admin-primary-action(type="submit") Lọc
-        a(href=listUrl) Xóa lọc
+        .departure-filter-dates
+            label
+                span Từ ngày
+                input(type="date" name="startDate" value=query.startDate)
+            label
+                span Đến ngày
+                input(type="date" name="endDate" value=query.endDate)
+        .operations-filter-actions
+            button.admin-primary-action(type="submit") Lọc
+            a.operations-filter-reset(href=listUrl) Xóa lọc
     if rows.length
         .table-2.table-compact(tabindex="0" role="region" aria-label="Danh sách đợt khởi hành")
             table

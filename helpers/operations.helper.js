@@ -42,12 +42,15 @@ function allocatedValue(order, amount, index) {
 }
 
 function paymentLabel(order) {
+  const { paid } = paidBalance(order);
   if (order.paymentEntries?.some(entry => entry.kind === "refund")) {
-    const { paid } = paidBalance(order);
     if (paid === 0) return "Đã hoàn tiền";
     if (paid < order.total) return "Đã hoàn một phần";
   }
-  return paymentStatusList.find(item => item.value === order.paymentStatus)?.label || "—";
+  const status = order.paymentStatus === "paid" && paid < order.total
+    ? paid > 0 ? "partial" : "unpaid"
+    : order.paymentStatus;
+  return paymentStatusList.find(item => item.value === status)?.label || "—";
 }
 
 module.exports = { passengers, states, vietnamDate, displayDate, operation, bookedSeats, bookedValue, paidBalance, allocatedValue, paymentLabel };

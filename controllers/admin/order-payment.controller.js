@@ -25,13 +25,13 @@ module.exports.record = async (req, res) => {
   const paymentStatus = gateway ? order.paymentStatus :
     nextPaid >= order.total ? "paid" : nextPaid > 0 ? "partial" : "unpaid";
   const changes = { paidAmount: nextPaid, paymentStatus, updatedBy: req.account.id };
-  if (!order.paymentEntries?.length) changes.paymentOpening = {
+  if (!order.paymentOpening?.at && !order.paymentEntries?.length) changes.paymentOpening = {
     amount: paid, at: order.paidAt || order.createdAt,
   };
   if (!gateway && paymentStatus === "paid" && order.paymentStatus !== "paid") changes.paidAt = now;
   const action = receipt ? "Ghi nhận khoản thu" : "Ghi nhận hoàn tiền";
   const hold = receipt && order.status === "initial" && order.paymentStatus === "unpaid" ? activeHoldFilter(now) : {};
-  const result = await Order.updateOne({ _id: id, deleted: false, updatedAt: order.updatedAt, ...hold }, {
+  const result = await Order.updateOne({ _id: id, deleted: false, pendingGuestChange: null, updatedAt: order.updatedAt, ...hold }, {
     $set: changes,
     $push: {
       paymentEntries: { kind, amount, reference: reference.trim(), at: now, actor: req.account.id },

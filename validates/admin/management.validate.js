@@ -43,7 +43,7 @@ module.exports.order = validate(Joi.object({
   note: note.label("ghi chú"),
   status: Joi.string().valid(...values(statusList)).required().label("trạng thái đơn"),
   paymentMethod: Joi.string().valid(...values(paymentMethodList)).required().label("phương thức thanh toán"),
-  paymentStatus: Joi.string().valid(...values(paymentStatusList)).required().label("trạng thái thanh toán"),
+  paymentStatus: Joi.string().valid(...values(paymentStatusList)).label("trạng thái thanh toán"),
 }).required());
 module.exports.roleReference = async (req, res, next) => {
   if (req.body.role && !await Role.exists({ _id: req.body.role, deleted: false })) {

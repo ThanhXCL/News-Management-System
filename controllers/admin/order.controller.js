@@ -3,7 +3,6 @@ const { isObjectIdOrHexString } = require("mongoose");
 const Account = require("../../models/account-admin.model");
 const City = require("../../models/city.model");
 const { paymentMethodList, paymentStatusList, statusList, pathAdmin } = require("../../config/variable.config");
-const moment = require("moment");
 const { availableMethods, onlineMethods, isLocalPayment } = require("../../helpers/payment-method.helper");
 
 const { phone } = require("../../validates/request.validate");
@@ -13,7 +12,7 @@ const { formatOrder, formatOrders, setOrderTourImages, displayOrderCode, orderCo
 const { allowedStatuses } = require("../../helpers/order-status.helper");
 const { activeHoldFilter } = require("../../helpers/order-hold.helper");
 const releaseStock = require("../../helpers/release-stock.helper");
-const { paidBalance, displayDate, operation, passengers } = require("../../helpers/operations.helper");
+const { paidBalance, displayDate, operation, passengers, paymentLabel } = require("../../helpers/operations.helper");
 const Departure = require("../../models/departure.model");
 
 module.exports.list = async (req, res) => {
@@ -63,25 +62,44 @@ module.exports.detail = async (req, res) => {
 
   const order = formatOrder(document);
   const operations = [...(order.operations || [])].reverse();
-  const actorIds = [...new Set(operations.map(entry => entry.actor).filter(isObjectIdOrHexString))];
+  const entries = [...(order.paymentEntries || [])].reverse();
+  const actorIds = [...new Set([...operations, ...entries].map(entry => entry.actor).filter(isObjectIdOrHexString))];
   const [actors] = await Promise.all([
     Account.find({ _id: { $in: actorIds } }).select("fullName").lean(),
     orderCities(order.items),
     setOrderTourImages([order]),
   ]);
   const actorNames = new Map(actors.map(actor => [String(actor._id), actor.fullName]));
+  const actorName = actor => actor ? actorNames.get(String(actor)) || "Tài khoản đã lưu trữ" : "Hệ thống";
+  const payment = paidBalance(order);
+  const localPayment = isLocalPayment(order);
+  const openingAmount = order.paymentOpening?.amount ?? (entries.length ? 0 : payment.paid);
+  const ledger = entries.map(entry => ({
+    ...entry,
+    label: entry.kind === "refund" ? "Hoàn tiền" : "Thu tiền",
+    source: actorName(entry.actor),
+  }));
+  if (openingAmount > 0) {
+    const gateway = onlineMethods.has(order.paymentMethod);
+    ledger.push({
+      kind: "receipt",
+      label: gateway ? (localPayment ? order.paymentMethodName + " nội bộ" : "Thanh toán qua " + order.paymentMethodName) : "Khoản thu trước khi mở sổ",
+      amount: openingAmount,
+      reference: gateway ? order.momoTransId || order.gatewayTransId : undefined,
+      at: order.paymentOpening?.at || order.paidAt,
+    });
+  }
+  const history = operations.map(entry => ({ ...entry, actorName: actorName(entry.actor) }));
+  if (order.createdAt) history.push({ action: "Đơn được tạo", at: order.createdAt });
   res.render("admin/pages/order-detail", {
     pageTitle: "Chi tiết đơn " + order.displayCode,
     order,
-    localPayment: isLocalPayment(order),
+    localPayment,
     displayDate,
-    payment: paidBalance(order),
+    payment,
     passengerGroups: passengers.map((key, index) => ({ key, label: ["Người lớn", "Trẻ em", "Em bé"][index] })),
-    entries: [...(order.paymentEntries || [])].reverse(),
-    operations: operations.map(entry => ({
-      ...entry,
-      actorName: entry.actor ? actorNames.get(String(entry.actor)) || "Tài khoản đã lưu trữ" : "Hệ thống",
-    })),
+    ledger,
+    history,
   });
 };
 
@@ -99,8 +117,6 @@ module.exports.edit = async (req, res) => {
       return;
     }
 
-    orderDetail.createdAtFormat = moment(orderDetail.createdAt).format("YYYY-MM-DDTHH:mm");
-
     await Promise.all([orderCities(orderDetail.items), setOrderTourImages([orderDetail])]);
 
     res.render("admin/pages/order-edit", {
@@ -108,15 +124,14 @@ module.exports.edit = async (req, res) => {
       displayCode: displayOrderCode(orderDetail.code, orderDetail.lookupCode),
       displayNote: displayOrderNote(orderDetail),
       orderDetail: orderDetail,
-      localPayment: isLocalPayment(orderDetail),
       paymentMethodList: paymentMethodList.filter(method =>
         method.value === orderDetail.paymentMethod || (!onlineMethods.has(method.value) && availableMethods()[method.value])),
       gatewayPayment: onlineMethods.has(orderDetail.paymentMethod),
-      ledgerManaged: Boolean(orderDetail.paymentEntries?.length),
+      ledgerManaged: Boolean(orderDetail.paymentEntries?.length || orderDetail.paymentOpening?.at || paidBalance(orderDetail).paid > 0),
       payment: paidBalance(orderDetail),
       paymentFeedback: req.query.payment,
       displayDate,
-      paymentStatusList: paymentStatusList.filter(item => item.value !== "partial" || orderDetail.paymentStatus === "partial"),
+      paymentStatusName: paymentLabel(orderDetail),
       statusList: statusList.filter(status => allowedStatuses(orderDetail).includes(status.value))
     });
   } catch (error) {
@@ -129,7 +144,7 @@ module.exports.editPatch = async (req, res) => {
     const order = await Order.findOne({ _id: req.params.id, deleted: false });
     if (!order) return res.status(404).json({ code: "error", message: "Đơn hàng không tồn tại." });
 
-    const { revision, ...fields } = req.body;
+    const { revision, paymentStatus, ...fields } = req.body;
     if (revision && revision !== order.updatedAt.toISOString()) {
       return res.status(409).json({ code: "error", message: "Đơn đã thay đổi kể từ lúc bạn mở trang. Hãy tải lại trước khi lưu." });
     }
@@ -137,25 +152,19 @@ module.exports.editPatch = async (req, res) => {
       return res.status(400).json({ code: "error", message: "Số điện thoại mới không đúng định dạng." });
     }
     const nextOrder = { ...fields, updatedBy: req.account.id };
-    const ledgerManaged = Boolean(order.paymentEntries?.length);
-    if (!ledgerManaged && nextOrder.paymentStatus === "partial") {
-      return res.status(400).json({ code: "error", message: "Hãy ghi số tiền thực nhận trong sổ thu và hoàn tiền." });
+    const gateway = onlineMethods.has(order.paymentMethod);
+    const ledgerManaged = Boolean(order.paymentEntries?.length || order.paymentOpening?.at);
+    const { paid, balance } = paidBalance(order);
+    if (paymentStatus !== undefined && paymentStatus !== order.paymentStatus) {
+      return res.status(400).json({ code: "error", message: "Hãy cập nhật số tiền qua sổ thu và hoàn tiền hoặc cổng thanh toán của đơn." });
     }
-    if (ledgerManaged) {
-      if (order.paymentMethod !== nextOrder.paymentMethod || order.paymentStatus !== nextOrder.paymentStatus) {
-        return res.status(400).json({ code: "error", message: "Đơn đã có sổ thanh toán. Hãy ghi nhận thu hoặc hoàn tiền trong sổ." });
+    if (gateway || ledgerManaged || paid > 0) {
+      if (order.paymentMethod !== nextOrder.paymentMethod) {
+        return res.status(400).json({ code: "error", message: "Phương thức thanh toán được giữ theo giao dịch hoặc sổ thu của đơn." });
       }
       delete nextOrder.paymentMethod;
-      delete nextOrder.paymentStatus;
-    }
-    if (onlineMethods.has(order.paymentMethod)) {
-      if (!ledgerManaged && order.paymentMethod !== nextOrder.paymentMethod) {
-        return res.status(400).json({ code: "error", message: "Phương thức của đơn thanh toán trực tuyến được giữ theo giao dịch gốc." });
-      }
-      delete nextOrder.paymentStatus;
-      delete nextOrder.paymentMethod;
-    } else if (!ledgerManaged && (onlineMethods.has(nextOrder.paymentMethod) ||
-      (nextOrder.paymentMethod !== order.paymentMethod && !availableMethods()[nextOrder.paymentMethod]))) {
+    } else if (onlineMethods.has(nextOrder.paymentMethod) ||
+      (nextOrder.paymentMethod !== order.paymentMethod && !availableMethods()[nextOrder.paymentMethod])) {
       return res.status(400).json({ code: "error", message: "Phương thức thanh toán không khả dụng cho đơn này." });
     }
 
@@ -163,22 +172,14 @@ module.exports.editPatch = async (req, res) => {
     if (!allowedStatuses(order).includes(nextOrder.status)) {
       return res.status(409).json({ code: "error", message: "Không thể chuyển trực tiếp sang trạng thái này." });
     }
-    const paymentAfterEdit = nextOrder.paymentStatus || order.paymentStatus;
-    if (nextOrder.status === "done" && paymentAfterEdit !== "paid" && order.total > 0 &&
-        (changingStatus || paymentAfterEdit !== order.paymentStatus)) {
+    if (changingStatus && nextOrder.status === "done" && balance > 0) {
       return res.status(409).json({ code: "error", message: "Cần thu đủ tiền trước khi hoàn thành đơn." });
     }
-    if (changingStatus && nextOrder.status === "confirmed" && onlineMethods.has(order.paymentMethod) &&
-        paidBalance(order).balance > 0) {
+    if (changingStatus && nextOrder.status === "confirmed" && gateway && balance > 0) {
       return res.status(409).json({ code: "error", message: "Cần nhận thanh toán trước khi xác nhận đơn trực tuyến." });
     }
-    if (order.status === "cancel" && nextOrder.paymentStatus === "paid" && order.paymentStatus !== "paid") {
-      return res.status(409).json({ code: "error", message: "Không thể ghi thu cho đơn đã hủy." });
-    }
-    if (order.status !== "cancel" && nextOrder.status === "cancel" &&
-      (paidBalance(order).paid > 0 || nextOrder.paymentStatus === "paid" ||
-        (onlineMethods.has(order.paymentMethod) && !ledgerManaged && order.paymentStatus !== "unpaid"))) {
-      return res.status(409).json({ code: "error", message: "Cần đối soát giao dịch trước khi hủy đơn đã thanh toán hoặc thanh toán qua cổng." });
+    if (changingStatus && nextOrder.status === "cancel" && paid > 0) {
+      return res.status(409).json({ code: "error", message: "Cần đối soát và ghi nhận hoàn tiền trước khi hủy đơn." });
     }
 
     if (order.status !== "cancel" && nextOrder.status === "cancel") {
@@ -188,7 +189,7 @@ module.exports.editPatch = async (req, res) => {
       }
     }
     const labels = { fullName: "tên khách", phone: "số điện thoại", note: "ghi chú",
-      status: "trạng thái đơn", paymentStatus: "trạng thái thanh toán", paymentMethod: "phương thức thanh toán" };
+      status: "trạng thái đơn", paymentMethod: "phương thức thanh toán" };
     const changed = Object.keys(labels).filter(key => Object.hasOwn(nextOrder, key) && (nextOrder[key] ?? "") !== (order[key] ?? ""));
     const changes = { $set: nextOrder };
     if (changed.length) {
@@ -197,11 +198,9 @@ module.exports.editPatch = async (req, res) => {
         labels[key] + " → " + (statusList.find(state => state.value === nextOrder.status)?.label || "—") : labels[key]).join(", ");
       changes.$push = { operations: operation(req.account, action, summary) };
     }
-    if (nextOrder.paymentStatus === "paid" && order.paymentStatus !== "paid") nextOrder.paidAt = new Date();
-    if (nextOrder.paymentStatus === "unpaid" && order.paymentStatus === "paid") changes.$unset = { paidAt: 1 };
     const hold = order.status === "initial" && order.paymentStatus === "unpaid" && nextOrder.status !== "cancel"
       ? activeHoldFilter() : {};
-    const result = await Order.updateOne({ _id: order.id, deleted: false, updatedAt: order.updatedAt, ...hold }, changes);
+    const result = await Order.updateOne({ _id: order.id, deleted: false, pendingGuestChange: null, updatedAt: order.updatedAt, ...hold }, changes);
     if (!result.matchedCount) return res.status(409).json({ code: "error", message: "Đơn vừa thay đổi hoặc đã hết thời gian giữ chỗ. Hãy tải lại trang." });
     if (nextOrder.status === "cancel") await releaseStock(order);
 

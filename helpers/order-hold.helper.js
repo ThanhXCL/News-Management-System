@@ -2,6 +2,7 @@ const Order = require("../models/order.model");
 const Tour = require("../models/tour.model");
 const Departure = require("../models/departure.model");
 const releaseStock = require("./release-stock.helper");
+const { reconcileGuestAdjustments } = require("./roster-adjustment.helper");
 const { passengers } = require("./operations.helper");
 
 function holdDeadline(method, items, now = new Date()) {
@@ -47,6 +48,7 @@ async function rollbackReservation(order) {
 }
 
 async function reconcileOrderHolds(now = new Date()) {
+  await reconcileGuestAdjustments();
   const pending = await Order.find({ reservationState: "pending", reservationDeadline: { $lte: now } })
     .sort({ reservationDeadline: 1 }).limit(100);
   for (const order of pending) await rollbackReservation(order);
@@ -68,7 +70,7 @@ async function reconcileOrderHolds(now = new Date()) {
     });
   }
 
-  const due = { deleted: false, status: "initial", paymentStatus: "unpaid",
+  const due = { deleted: false, pendingGuestChange: null, status: "initial", paymentStatus: "unpaid",
     holdExpiresAt: { $type: "date", $lte: now } };
   const expiring = await Order.find(due).sort({ holdExpiresAt: 1 }).limit(100).select("_id");
   if (expiring.length) {

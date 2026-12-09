@@ -17,6 +17,7 @@ const schema = new mongoose.Schema({
   priceNewAdult: capacity,
   priceNewChildren: capacity,
   priceNewBaby: capacity,
+  guestAdjustments: { type: mongoose.Schema.Types.Mixed, select: false },
   pendingReservationIds: { type: [String], default: undefined, select: false },
   restoredOrderIds: { type: [String], default: undefined, select: false },
   operations: { type: Array, default: undefined },

@@ -5,17 +5,20 @@ include ../mixins/order-tour-image.pug
 block main
     - const orderUrl = "/" + pathAdmin + "/order"
     - const money = value => Number.isFinite(value) ? value.toLocaleString("vi-VN") + " đ" : "—"
+    - const canEdit = permissions.includes("order-edit")
+    - const editUrl = orderUrl + "/edit/" + order.id
     header.dashboard-head.order-detail-head
         div
-            a.dashboard-link(href=orderUrl + "/list")
-                i.fa-solid.fa-arrow-left(aria-hidden="true")
-                |  Danh sách đơn hàng
             h1.box-title Đơn hàng #{order.displayCode}
             p.dashboard-description Đặt lúc #{displayDate(order.createdAt)}
-        .order-detail-actions
-            span.badge.order-status-badge(class="badge-" + order.statusInfo.color)= order.statusInfo.label
-            if permissions.includes("order-edit")
-                a.admin-primary-action(href=orderUrl + "/edit/" + order.id)
+            p.order-detail-state
+                span Trạng thái đơn
+                span.badge.order-status-badge(class="badge-" + order.statusInfo.color)
+                    i.fa-solid.fa-circle(aria-hidden="true")
+                    = order.statusInfo.label
+        if canEdit
+            .order-detail-actions
+                a.admin-primary-action(href=editUrl)
                     i.fa-regular.fa-pen-to-square(aria-hidden="true")
                     | Cập nhật đơn
 
@@ -28,7 +31,10 @@ block main
 
     .order-detail-summary
         section.dashboard-panel(aria-labelledby="order-customer")
-            h2.inner-title#order-customer Khách đặt tour
+            .order-customer-heading
+                h2.inner-title#order-customer Khách đặt tour
+                if canEdit
+                    a.dashboard-link(href=editUrl + "#customer-info") Sửa thông tin khách
             dl.order-detail-fields
                 div
                     dt Họ tên
@@ -42,8 +48,6 @@ block main
                         dd.order-detail-note= order.note
         section.dashboard-panel(aria-labelledby="order-payment")
             h2.inner-title#order-payment Thanh toán
-            if localPayment
-                p.dashboard-description Không phát sinh giao dịch tiền thật.
             dl.order-detail-fields
                 div
                     dt Phương thức
@@ -90,32 +94,49 @@ block main
         else
             p.dashboard-description Đơn này chưa có tour.
 
-    section.dashboard-panel(aria-labelledby="order-ledger")
-        h2.inner-title#order-ledger Sổ thu và hoàn tiền
-        if entries.length
-            ul.order-detail-list
-                each entry in entries
-                    li.order-detail-event
-                        div
-                            strong= entry.kind === "refund" ? "Hoàn tiền" : "Thu tiền"
-                            if entry.reference
-                                p.order-detail-note= entry.reference
-                        div
-                            strong.order-detail-amount= money(entry.amount)
-                            p.dashboard-description= displayDate(entry.at)
-        else
-            p.dashboard-description Chưa có khoản thu hoặc hoàn trong sổ.
-        if order.paymentOpening && order.paymentOpening.amount
-            p.dashboard-description Số dư trước khi mở sổ #{money(order.paymentOpening.amount)} · #{displayDate(order.paymentOpening.at)}
+    .order-detail-summary.order-activity
+        section.dashboard-panel(aria-labelledby="order-ledger")
+            header.order-activity-heading
+                h2.inner-title#order-ledger Sổ thu và hoàn tiền
+                if canEdit
+                    a.dashboard-link(href=editUrl + "#payment-ledger") Mở sổ
+            if ledger.length
+                ul.order-activity-list
+                    each entry in ledger
+                        li.order-activity-row
+                            span.order-activity-icon(class=entry.kind === "refund" ? "order-activity-refund" : "order-activity-receipt")
+                                i.fa-solid(class=entry.kind === "refund" ? "fa-arrow-up" : "fa-arrow-down" aria-hidden="true")
+                            div
+                                strong= entry.label
+                                if entry.reference
+                                    p.order-activity-detail= entry.reference
+                                if entry.at || entry.source
+                                    p.order-activity-meta
+                                        if entry.source
+                                            span= entry.source
+                                        if entry.at
+                                            time(datetime=new Date(entry.at).toISOString())= displayDate(entry.at)
+                            strong.order-activity-amount(class=entry.kind === "refund" ? "order-activity-refund" : "order-activity-receipt")= (entry.kind === "refund" ? "−" : "+") + money(entry.amount)
+            else
+                p.order-activity-empty Chưa ghi nhận khoản thu hoặc hoàn tiền cho đơn này.
 
-    if operations.length
         section.dashboard-panel(aria-labelledby="order-history")
-            h2.inner-title#order-history Lịch sử xử lý
-            ul.order-detail-list
-                each entry in operations
-                    li.order-detail-event
-                        div
-                            strong= entry.action
-                            if entry.detail
-                                p.order-detail-note= entry.detail
-                        p.dashboard-description #{entry.actorName} · #{displayDate(entry.at)}
+            header.order-activity-heading
+                h2.inner-title#order-history Lịch sử xử lý
+            if history.length
+                ol.order-activity-list.order-history-list
+                    each entry in history
+                        li.order-activity-row
+                            span.order-activity-icon
+                                i.fa-solid.fa-clock-rotate-left(aria-hidden="true")
+                            div
+                                strong= entry.action
+                                if entry.detail
+                                    p.order-activity-detail= entry.detail
+                                p.order-activity-meta
+                                    if entry.actorName
+                                        span= entry.actorName
+                                    if entry.at
+                                        time(datetime=new Date(entry.at).toISOString())= displayDate(entry.at)
+            else
+                p.order-activity-empty Chưa có lịch sử xử lý cho đơn này.

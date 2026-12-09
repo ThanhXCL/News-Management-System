@@ -53,18 +53,18 @@ function startOfMonth(year, month) {
 
 async function paidRevenue(year, month, days) {
   const rows = await Order.aggregate([
-    { $match: { deleted: false, $or: [{ paymentStatus: "paid" }, { "paymentEntries.0": { $exists: true } }] } },
+    { $match: { deleted: false, $or: [{ paymentStatus: "paid" }, { "paymentEntries.0": { $exists: true } }, { "paymentOpening.at": { $exists: true } }] } },
     { $project: { movements: {
       $cond: [
-        { $gt: [{ $size: { $ifNull: ["$paymentEntries", []] } }, 0] },
+        { $or: [{ $ne: [{ $ifNull: ["$paymentOpening.at", null] }, null] }, { $gt: [{ $size: { $ifNull: ["$paymentEntries", []] } }, 0] }] },
         { $concatArrays: [
           [{ at: "$paymentOpening.at", value: "$paymentOpening.amount" }],
-          { $map: { input: "$paymentEntries", as: "entry", in: {
+          { $map: { input: { $ifNull: ["$paymentEntries", []] }, as: "entry", in: {
             at: "$$entry.at",
             value: { $cond: [{ $eq: ["$$entry.kind", "receipt"] }, "$$entry.amount", { $multiply: [-1, "$$entry.amount"] }] },
           } } },
         ] },
-        [{ at: { $ifNull: ["$paidAt", "$createdAt"] }, value: "$total" }],
+        [{ at: { $ifNull: ["$paidAt", "$createdAt"] }, value: { $ifNull: ["$paidAmount", "$total"] } }],
       ],
     } } },
     { $unwind: "$movements" },

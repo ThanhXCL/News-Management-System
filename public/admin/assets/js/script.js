@@ -539,7 +539,6 @@ if (orderEditForm) {
     if (button.disabled) return;
     const { id, ...data } = Object.fromEntries(new FormData(orderEditForm));
     data.paymentMethod = orderEditForm.elements.paymentMethod.value;
-    data.paymentStatus = orderEditForm.elements.paymentStatus.value;
     button.disabled = true;
     try {
       const response = await fetch(`/${pathAdmin}/order/edit/${id}`, {
@@ -1291,3 +1290,27 @@ if (search) {
   }
 }
 // End Search
+
+for (const form of document.querySelectorAll(".roster-editor")) {
+  const quantities = [...form.querySelectorAll("[data-guest-price]")];
+  if (!quantities.length) continue;
+  const money = value => value.toLocaleString("vi-VN") + " đ";
+  form.addEventListener("input", event => {
+    if (!quantities.includes(event.target)) return;
+    const subtotal = Number(form.dataset.otherTotal) + quantities.reduce((sum, input) =>
+      sum + (input.valueAsNumber || 0) * Number(input.dataset.guestPrice), 0);
+    const total = Math.max(0, subtotal - Number(form.dataset.discount));
+    const balance = total - Number(form.dataset.paid);
+    form.querySelector("[data-adjusted-total]").textContent = money(total);
+    form.querySelector("[data-adjusted-balance]").textContent = balance < 0
+      ? "Cần hoàn trước " + money(-balance) : "Còn phải thu " + money(balance);
+  });
+}
+
+const orderLedgerForm = document.querySelector(".order-ledger-form");
+if (orderLedgerForm) {
+  const kind = orderLedgerForm.elements.kind;
+  kind.addEventListener("change", () => {
+    orderLedgerForm.elements.amount.max = kind.selectedOptions[0].dataset.limit;
+  });
+}

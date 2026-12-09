@@ -8,6 +8,7 @@ const schema = new mongoose.Schema(
     checkoutId: { type: String, unique: true, sparse: true },
     checkoutHash: String,
     inventoryReserved: Boolean,
+    pendingGuestChange: mongoose.Schema.Types.Mixed,
     inventoryReleasedAt: Date,
     holdExpiresAt: Date,
     expiredAt: Date,

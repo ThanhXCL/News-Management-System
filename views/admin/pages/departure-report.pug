@@ -2,33 +2,65 @@ extends ../layouts/default.pug
 include ../mixins/list-pagination.pug
 
 block main
+    -
+        const money = amount => amount.toLocaleString("vi-VN") + " đ"
+        const occupancy = (guests, capacity) => (capacity ? Math.round(100 * guests / capacity) : 0) + "%"
+        const reportUrl = "/admin/operations/report"
+        const canViewRoster = permissions.includes("tour-view") && permissions.includes("order-view")
     h1.box-title Báo cáo theo đợt khởi hành
-    p.dashboard-description Doanh số tính trên đơn chưa hủy. Tiền đã thu là số ròng sau hoàn tiền. Đơn có nhiều tour được phân bổ theo giá trị từng dòng.
-    form.operations-filter(method="get")
+    p.dashboard-description So sánh lượng khách và kết quả bán tour theo ngày khởi hành.
+    form.operations-filter(method="get" action=reportUrl aria-label="Lọc báo cáo theo ngày khởi hành")
         label
             span Khởi hành từ
             input(type="date" name="startDate" value=query.startDate)
         label
-            span Đến
+            span Đến ngày
             input(type="date" name="endDate" value=query.endDate)
-        button.admin-primary-action(type="submit") Xem báo cáo
+        .operations-filter-actions
+            button.admin-primary-action(type="submit") Xem báo cáo
+            a.operations-filter-reset(href=reportUrl) Xóa lọc
     if rows.length
-        .table-2.table-compact(tabindex="0" role="region" aria-label="Chỉ số theo từng đợt")
+        section(aria-labelledby="departure-report-summary")
+            h2.departure-report-heading#departure-report-summary Tổng hợp theo bộ lọc
+            dl.dashboard-metrics.departure-report-metrics
+                .dashboard-metric
+                    dt.dashboard-metric-label Đợt khởi hành
+                    dd.dashboard-metric-value= pagination.totalRecord
+                .dashboard-metric
+                    dt.dashboard-metric-label Tỷ lệ lấp đầy
+                    dd.dashboard-metric-value= occupancy(totals.guests, totals.capacity)
+                    dd.dashboard-metric-detail #{totals.guests} / #{totals.capacity} chỗ
+                .dashboard-metric.dashboard-metric-currency
+                    dt.dashboard-metric-label Doanh số
+                    dd.dashboard-metric-value= money(totals.sales)
+                .dashboard-metric.dashboard-metric-currency
+                    dt.dashboard-metric-label Đã thu ròng
+                    dd.dashboard-metric-value= money(totals.revenue)
+        h2.departure-report-heading Chi tiết từng đợt
+        .table-2.table-compact.mobile-records.departure-report-table(tabindex="0" role="region" aria-label="Chỉ số theo từng đợt")
             table
                 thead
                     tr
                         each heading in ["Tour", "Khởi hành", "Số đơn", "Khách / sức chứa", "Lấp đầy", "Doanh số", "Đã thu"]
-                            th= heading
+                            th(scope="col")= heading
                 tbody
                     each row in rows
                         tr
-                            td= row.tourName
-                            td= displayDate(row.departureDate)
-                            td= row.orders
-                            td #{row.guests} / #{row.capacity}
-                            td= (row.capacity ? Math.round(100 * row.guests / row.capacity) : 0) + "%"
-                            td= row.sales.toLocaleString("vi-VN") + " đ"
-                            td= row.revenue.toLocaleString("vi-VN") + " đ"
+                            td.mobile-record-title
+                                if canViewRoster
+                                    a.dashboard-link(href=listUrl + "/" + row._id + "/roster")= row.tourName
+                                else
+                                    strong= row.tourName
+                                small.departure-report-status= states[row.status]
+                            td(data-label="Khởi hành")= displayDate(row.departureDate)
+                            td(data-label="Số đơn")= row.orders
+                            td(data-label="Khách / sức chứa") #{row.guests} / #{row.capacity}
+                            td(data-label="Lấp đầy")= occupancy(row.guests, row.capacity)
+                            td(data-label="Doanh số")= money(row.sales)
+                            td(data-label="Đã thu")= money(row.revenue)
+        +listPagination(pagination, rows.length)
+        details.departure-report-method
+            summary Cách tính chỉ số
+            p Tỷ lệ lấp đầy bằng số khách trong các đơn chưa hủy chia cho tổng sức chứa. Doanh số tính trên đơn chưa hủy. Tiền đã thu là số ròng sau hoàn tiền. Đơn có nhiều tour được phân bổ theo giá trị từng dòng.
     else
         p.admin-empty Chưa có đợt khởi hành trong khoảng đã chọn.
-    +listPagination(pagination, rows.length)
