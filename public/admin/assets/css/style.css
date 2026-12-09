@@ -1383,27 +1383,47 @@ button {
     display: none;
 }
 
+.section-8 .filepond--drop-label {
+    color: #23477a;
+}
+
 .section-8 .filepond--drop-label label {
-    font-size: 40px;
+    padding: 8px 12px;
+    font-size: 14px;
+    font-weight: 600;
+    line-height: 1.4;
+    cursor: pointer;
+}
+
+.section-8 .filepond--panel-root {
+    border: 1px dashed #a9badd;
+    border-radius: 10px;
+    background: #f2f6fd;
 }
 
 .section-8 .inner-upload-image {
-    width: 150px;
-    height: 150px;
+    width: min(100%, 150px);
 }
 
-.section-8 .inner-upload-image .filepond--root {
+.section-8 .inner-upload-image .filepond--root,
+.section-8 .inner-upload-image-multi .filepond--root {
     margin-bottom: 0;
-    height: 100% !important;
 }
 
 .section-8 .inner-upload-image .filepond--drop-label {
-    min-height: 100%;
+    min-height: 120px;
+}
+
+.section-8 .inner-upload-image-multi {
+    width: min(100%, 360px);
 }
 
 .section-8 .inner-upload-image-multi .filepond--root {
-    width: 300px;
     max-height: 600px;
+}
+
+.section-8 .inner-upload-image-multi .filepond--drop-label {
+    min-height: 80px;
 }
 
 @media (max-width: 767.98px) {
