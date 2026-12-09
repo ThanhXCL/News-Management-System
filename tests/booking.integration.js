@@ -15,6 +15,7 @@ process.env.JWT_SECRECT = randomBytes(32).toString("hex");
 const { app } = require("../index");
 const Account = require("../models/account-admin.model");
 const Category = require("../models/category.model");
+const Contact = require("../models/contact.model");
 const City = require("../models/city.model");
 const Departure = require("../models/departure.model");
 const Order = require("../models/order.model");
@@ -263,6 +264,16 @@ async function fixtures() {
     method: "POST", json: { email: "test-newsletter@example.com" },
   });
   assert.equal((await subscriber.json()).code, "success");
+  const subscribe = email => check(base, "/contact/create", 200, { method: "POST", json: { email } });
+  const concurrentSubscribers = await Promise.all([
+    subscribe("test-concurrent-newsletter@example.test"),
+    subscribe("TEST-CONCURRENT-NEWSLETTER@example.test"),
+  ]);
+  const responses = await Promise.all(concurrentSubscribers.map(response => response.json()));
+  assert.deepEqual(responses.map(response => response.code).sort(), ["error", "success"]);
+  assert.equal(await Contact.countDocuments({ email: "test-concurrent-newsletter@example.test" }), 1);
+  await Contact.create({ email: "Legacy-Newsletter@example.test" });
+  assert.equal((await (await subscribe("legacy-newsletter@example.test")).json()).code, "error");
   const city = await City.create({name:'Test City'});
   const category = await Category.create({name:'Test Category',status:'active'});
   const makeTour = (name, date) => Tour.create({name, category:category.id, status:'active', locations:[city.id], departureDate:date,

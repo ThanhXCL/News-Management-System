@@ -14,6 +14,7 @@ module.exports.list = async (req, res) => {
     find.email = new RegExp(escapeRegex(req.query.keyword.trim().slice(0, 100)), "i");
   }
   const pagination = await paginate(Contact, find, req.query);
+  if (pagination.canonicalLink) return res.redirect(pagination.canonicalLink);
   const contactList = await Contact.find(find).sort({ createdAt: -1, _id: -1 }).skip(pagination.skip).limit(pagination.limit);
   for (const item of contactList) item.createdAtFormat = moment(item.createdAt).utcOffset(7).format("DD/MM/YYYY HH:mm");
   res.render("admin/pages/contact-list", { pageTitle: "Đăng ký nhận tin", contactList, pagination });

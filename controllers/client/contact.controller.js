@@ -7,29 +7,19 @@ const Contact = require("../../models/contact.model");
 module.exports.createPost = async (req, res) => {
   const { email } = req.body;
 
-  const existEmail = await Contact.findOne({
-    email: email,
-    deleted: false
-  })
+  const duplicate = { code: "error", message: "Email của bạn đã từng đăng ký!" };
+  const existing = await Contact.exists({ email, deleted: false }).collation({ locale: "en", strength: 2 });
+  if (existing) return res.json(duplicate);
 
-  if (existEmail) {
-    res.json({
-      code: "error",
-      message: "Email của bạn đã từng đăng ký!"
-    })
-    return;
+  try {
+    await Contact.create({ email, subscriptionEmail: email });
+  } catch (error) {
+    if (error.code === 11000) return res.json(duplicate);
+    throw error;
   }
 
-  const newRecord = new Contact({
-    email: email
-  });
-  await newRecord.save();
-
-  res.json({
-    code: "success",
-    message: "Chúc mừng bạn đã đăng kí nhận tin thành công!"
-  })
-}
+  return res.json({ code: "success", message: "Chúc mừng bạn đã đăng kí nhận tin thành công!" });
+};
 
 const fields = {
   fullName: fullName.required().label("Họ và tên"),
