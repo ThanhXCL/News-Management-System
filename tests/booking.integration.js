@@ -606,6 +606,27 @@ async function fixtures() {
   assert.equal((await Tour.findById(night.id)).stockAdult, 3);
   assert.equal((await Order.findById(interrupted.id)).reservationState, "abandoned");
 
+  const unavailableLegacy = await makeTour("Test Sold Out Legacy Tour", future);
+  await Tour.updateOne({ _id: unavailableLegacy.id }, { $set: { stockAdult: 0 } });
+  const soldOutSearch = await check(base, "/search?locationTo=Test Sold Out Legacy Tour", 200);
+  assert.doesNotMatch(await soldOutSearch.text(), /href="[^"]*test-sold-out-legacy-tour"/);
+
+  const parentToKeep = await Category.create({ name: "Test Parent To Keep", status: "active" });
+  const childToKeep = await Category.create({ name: "Test Child To Keep", parent: parentToKeep.id, status: "active" });
+  const unusedCategory = await Category.create({ name: "Test Unused Category", status: "active" });
+  await check(base, "/admin/category/delete/" + parentToKeep.id, 409, { method: "PATCH", auth });
+  await check(base, "/admin/category/delete/" + category.id, 409, { method: "PATCH", auth });
+  await check(base, "/admin/category/change-multi", 409, {
+    method: "PATCH", auth, json: { value: "delete", ids: [category.id, unusedCategory.id] },
+  });
+  assert.ok(await Category.exists({ _id: unusedCategory.id, deleted: false }));
+  await check(base, "/admin/category/change-multi", 200, {
+    method: "PATCH", auth, json: { value: "delete", ids: [parentToKeep.id, childToKeep.id] },
+  });
+  assert.equal(await Category.countDocuments({ _id: { $in: [parentToKeep.id, childToKeep.id] }, deleted: true }), 2);
+  await check(base, "/admin/category/delete/" + unusedCategory.id, 200, { method: "PATCH", auth });
+  assert.ok(await Category.exists({ _id: unusedCategory.id, deleted: true }));
+
   const mockInput = { ...checkout(night), paymentMethod: "momo" };
   const mocked = await (await place(mockInput)).json();
   const mockOrder = await Order.findOne({ code: mocked.orderCode });

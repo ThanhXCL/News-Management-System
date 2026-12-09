@@ -1143,6 +1143,10 @@ if (listButtonDelete.length > 0) {
       })
         .then(res => res.json())
         .then(data => {
+          if (data.code !== "success") {
+            notify.error(data.message);
+            return;
+          }
           drawNotify(data.code, data.message);
           window.location.reload();
         })

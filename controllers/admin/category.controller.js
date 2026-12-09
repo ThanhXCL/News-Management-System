@@ -1,3 +1,5 @@
+const { isObjectIdOrHexString } = require("mongoose");
+const Tour = require("../../models/tour.model");
 const Category = require("../../models/category.model");
 const AccountAdmin = require("../../models/account-admin.model");
 const categoryHelper = require("../../helpers/category.helper");
@@ -157,29 +159,35 @@ module.exports.editPatch = async (req, res) => {
   }
 }
 
-module.exports.deletePatch = async (req, res) => {
-  try {
-    const id = req.params.id;
-
-    await Category.updateOne({
-      _id: id,
-    }, {
-      deleted: true,
-      deletedAt: Date.now(),
-      deletedBy: req.account.id
-    });
-
-    res.json({
-      code: "success",
-      message: "Xoá danh mục thành công!"
-    })
-  } catch (error) {
-    res.json({
-      code: "error",
-      message: "Dữ liệu không hợp lệ!"
-    })
+async function deleteCategories(req, res, ids) {
+  if (!Array.isArray(ids) || !ids.length || !ids.every(id => typeof id === "string" && isObjectIdOrHexString(id))) {
+    return res.status(400).json({ code: "error", message: "Danh mục đã chọn không hợp lệ." });
   }
+
+  const categoryIds = [...new Set(ids.map(id => id.toLowerCase()))];
+  const selected = { _id: { $in: categoryIds }, deleted: false };
+  if (await Category.countDocuments(selected) !== categoryIds.length) {
+    return res.status(404).json({ code: "error", message: "Có danh mục đã thay đổi hoặc không còn tồn tại." });
+  }
+
+  const [child, tour] = await Promise.all([
+    Category.exists({ parent: { $in: categoryIds }, _id: { $nin: categoryIds }, deleted: false }),
+    Tour.exists({ category: { $in: categoryIds } }),
+  ]);
+  if (child || tour) {
+    return res.status(409).json({
+      code: "error",
+      message: "Danh mục còn tour hoặc danh mục con. Hãy chuyển các mục liên quan sang danh mục khác trước khi xóa.",
+    });
+  }
+
+  await Category.updateMany(selected, {
+    $set: { deleted: true, deletedAt: new Date(), deletedBy: req.account.id },
+  });
+  return res.json({ code: "success", message: "Đã xóa danh mục." });
 }
+
+module.exports.deletePatch = (req, res) => deleteCategories(req, res, [req.params.id]);
 
 module.exports.changeMultiPatch = async (req, res) => {
   try {
@@ -199,18 +207,7 @@ module.exports.changeMultiPatch = async (req, res) => {
         })
         break;
       case "delete":
-        await Category.updateMany({
-          _id: { $in: ids }, deleted: false
-        }, {
-          deleted: true,
-          deletedAt: Date.now(),
-          deletedBy: req.account.id
-        })
-        res.json({
-          code: "success",
-          message: "Đã xoá thành công!"
-        })
-        break;
+        return await deleteCategories(req, res, ids);
       default:
         res.json({
           code: "error",

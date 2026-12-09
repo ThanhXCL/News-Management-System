@@ -49,8 +49,12 @@ async function summarizeTourList(tours, expiredIds = []) {
     next.get(String(tour._id)), managed.has(String(tour._id))));
 }
 
+function availableDepartureStock() {
+  return { $or: passengers.map(group => ({ ["stock" + group]: { $gt: 0 } })) };
+}
+
 function bookableSlots() {
-  return { ...openDepartureFilter(), $or: passengers.map(group => ({ ["stock" + group]: { $gt: 0 } })) };
+  return { ...openDepartureFilter(), ...availableDepartureStock() };
 }
 
 async function offerStages(base, slot, expiredIds) {
@@ -94,7 +98,7 @@ async function findAdminOffers(query, base, price, date) {
 
 async function findTours(query, categoryIds) {
   const base = { deleted: false, status: "active" };
-  const legacy = futureDepartureFilter();
+  const legacy = { ...futureDepartureFilter(), ...availableDepartureStock() };
   const offer = bookableSlots();
   if (categoryIds) base.category = { $in: categoryIds.map(String) };
   if (isObjectIdOrHexString(query.locationFrom)) {
