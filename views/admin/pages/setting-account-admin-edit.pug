@@ -17,7 +17,7 @@ block main
                 input(type="email" id="email" name="email" value=accountDetail.email)
             .inner-group 
                 label(for="phone" class="inner-label") Số điện thoại
-                input(type="number" id="phone" name="phone" value=accountDetail.phone)
+                input(type="tel" autocomplete="tel" id="phone" name="phone" value=accountDetail.phone)
             .inner-group 
                 label(for="role" class="inner-label") Nhóm quyền
                 select(id="role" name="role")

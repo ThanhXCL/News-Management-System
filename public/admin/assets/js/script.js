@@ -654,13 +654,9 @@ if (settingAccountAdminCreateForm) {
     ])
     .addField('#phone', [
       {
-        rule: 'required',
-        errorMessage: 'Vui lòng nhập số điện thoại!'
-      },
-      {
         rule: 'customRegexp',
-        value: /^(0?)(3[2-9]|5[6|8|9]|7[0|6-9]|8[0-6|8|9]|9[0-4|6-9])[0-9]{7}$/,
-        errorMessage: 'Số điện thoại không đúng định dạng!'
+        value: /^(?:\+?[0-9]{8,15})?$/,
+        errorMessage: 'Vui lòng nhập số điện thoại hợp lệ!',
       },
     ])
 
@@ -779,13 +775,9 @@ if (settingAccountAdminEditForm) {
     ])
     .addField('#phone', [
       {
-        rule: 'required',
-        errorMessage: 'Vui lòng nhập số điện thoại!'
-      },
-      {
         rule: 'customRegexp',
-        value: /^(0?)(3[2-9]|5[6|8|9]|7[0|6-9]|8[0-6|8|9]|9[0-4|6-9])[0-9]{7}$/,
-        errorMessage: 'Số điện thoại không đúng định dạng!'
+        value: /^(?:\+?[0-9]{8,15})?$/,
+        errorMessage: 'Vui lòng nhập số điện thoại hợp lệ!',
       },
     ])
 
@@ -999,13 +991,9 @@ if (profileEditForm) {
     ])
     .addField('#phone', [
       {
-        rule: 'required',
-        errorMessage: 'Vui lòng nhập số điện thoại!'
-      },
-      {
         rule: 'customRegexp',
-        value: /^(0?)(3[2-9]|5[6|8|9]|7[0|6-9]|8[0-6|8|9]|9[0-4|6-9])[0-9]{7}$/,
-        errorMessage: 'Số điện thoại không đúng định dạng!'
+        value: /^(?:\+?[0-9]{8,15})?$/,
+        errorMessage: 'Vui lòng nhập số điện thoại hợp lệ!',
       },
     ])
     .onSuccess((event) => {

@@ -14,7 +14,7 @@ block main
                 input(type="email" id="email" name="email" value=account.email)
             .inner-group 
                 label(for="phone" class="inner-label") Số điện thoại
-                input(type="number" id="phone" name="phone" value=account.phone)
+                input(type="tel" autocomplete="tel" id="phone" name="phone" value=account.phone)
             .inner-group 
                 label(for="positionCompany" class="inner-label") Chức vụ
                 input(type="text" id="positionCompany" readonly value=account.positionCompany)
