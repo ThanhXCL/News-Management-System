@@ -21,12 +21,16 @@ block main
             .inner-group 
                 label(for="role" class="inner-label") Nhóm quyền
                 select(id="role" name="role")
-                    option(value="") -- Chọn nhóm quyền -- 
+                    option(value="") Chưa cấp quyền
                     each item in roleList
                         option(
                             value=item.id
                             selected=(item.id == accountDetail.role ? true : false)
-                            ) #{item.name}
+                            ) #{item.name} · #{roleLevels[item.level]}
+                if accountDetail.role
+                    a.dashboard-link(href="/" + pathAdmin + "/setting/account-admin/" + accountDetail.id + "/permissions") Chọn quyền riêng cho tài khoản
+                    if Array.isArray(accountDetail.permissionOverrides)
+                        p.form-note Đổi nhóm quyền sẽ đặt lại quyền riêng của tài khoản.
             .inner-group 
                 label(for="positionCompany" class="inner-label") Chức vụ
                 input(type="text" id="positionCompany" name="positionCompany" value=accountDetail.positionCompany)

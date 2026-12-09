@@ -7,6 +7,7 @@ block main
         h1.box-title Quản lý tour
         - const canEdit = permissions.includes("tour-edit")
         - const canDelete = permissions.includes("tour-delete")
+        - const canSeeDeparture = permissions.includes("departure-view")
         - const bulkActions = []
         - if (canEdit) bulkActions.push({ label: "Hoạt động", value: "active" }, { label: "Tạm dừng", value: "inactive" })
         - if (canDelete) bulkActions.push({ label: "Chuyển vào thùng rác", value: "delete" })
@@ -84,7 +85,7 @@ block main
                             th(class="inner-center") Trạng thái
                             th Tạo bởi
                             th Cập nhật bởi
-                            if bulkActions.length
+                            if bulkActions.length || canSeeDeparture
                                 th Hành động
                     tbody 
                         each item in tourList 
@@ -138,11 +139,12 @@ block main
                                 td.tour-audit
                                     div= item.updatedByFullName
                                     div.inner-time= item.updatedAtFormat
-                                if bulkActions.length
+                                if bulkActions.length || canSeeDeparture
                                     td.tour-actions
                                         .inner-buttons
-                                            a(href="/" + pathAdmin + "/departure?tourId=" + item.id aria-label="Xem đợt khởi hành " + item.name title="Đợt khởi hành")
-                                                i.fa-solid.fa-calendar-days(aria-hidden="true")
+                                            if canSeeDeparture
+                                                a(href="/" + pathAdmin + "/departure?tourId=" + item.id aria-label="Xem đợt khởi hành " + item.name title="Đợt khởi hành")
+                                                    i.fa-solid.fa-calendar-days(aria-hidden="true")
                                             if canEdit
                                                 a.inner-edit(href="/" + pathAdmin + "/tour/edit/" + item.id aria-label="Sửa tour " + item.name)
                                                     i.fa-regular.fa-pen-to-square(aria-hidden="true")

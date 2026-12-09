@@ -3,40 +3,78 @@ extends ../layouts/default.pug
 include ../mixins/list-pagination.pug
 
 block main 
-    h1.box-title Nhóm quyền
+    - const settingsUrl = "/" + pathAdmin + "/setting"
+    header.dashboard-head
+        h1.box-title Nhóm quyền
+        if canCreateRole
+            a.admin-primary-action(href=settingsUrl + "/role/create")
+                i.fa-solid.fa-plus(aria-hidden="true")
+                | Tạo nhóm quyền
 
+    if canManageAccounts
+        section.dashboard-panel.role-account-panel(aria-labelledby="role-account-title")
+            header.role-account-heading
+                span.role-account-icon(aria-hidden="true")
+                    i.fa-solid.fa-user-shield
+                h2.inner-title#role-account-title Cấp quyền theo tài khoản
+            if accountGroups.length
+                form.role-account-picker(method="get" action=settingsUrl + "/role/list")
+                    label.settings-field(for="role-account-id")
+                        span Chọn tài khoản cấp dưới
+                        select#role-account-id(name="accountId" required)
+                            option(value="") Chọn tài khoản
+                            each group in accountGroups
+                                optgroup(label=group.label)
+                                    each person in group.accounts
+                                        option(value=person.id) #{person.fullName} · #{person.email}
+                    button.admin-primary-action(type="submit") Mở trang cấp quyền
+            else
+                p.dashboard-description Chưa có tài khoản cấp dưới để cấp quyền.
+            a.dashboard-link.role-account-directory(href=settingsUrl + "/account-admin/list")
+                | Danh sách tài khoản
+                i.fa-solid.fa-arrow-right(aria-hidden="true")
 
-    //- Section 5
-    .section-5 
-        .inner-wrap 
-            .inner-search
-                <i class="fa-solid fa-magnifying-glass"></i> 
-                input(type="text" placeholder="Tìm nhóm quyền" search)
-            .inner-button-create
-                a(href=`/${pathAdmin}/setting/role/create`) + Tạo mới    
-    //- End Section 5
+    form.role-directory-search(method="get" action=settingsUrl + "/role/list" aria-label="Tìm nhóm quyền")
+        label.settings-field
+            span Tìm nhóm quyền
+            .settings-search-control
+                i.fa-solid.fa-magnifying-glass(aria-hidden="true")
+                input(type="search" name="keyword" value=keyword placeholder="Tên nhóm quyền")
+        button.account-card-edit(type="submit") Tìm
 
-    //- Section 6
-    .section-6 
-        .table-2 
-            table 
+    .section-6
+        .table-2.role-directory-table(tabindex="0" role="region" aria-label="Danh sách nhóm quyền")
+            table
                 thead 
                     tr 
                         th Tên nhóm quyền
+                        th Cấp bậc
                         th Mô tả ngắn
                         th Hành động
                 tbody 
                     each item in roleList
                         tr 
                             td #{item.name}
-                            td #{item.description}
+                            td= roleLevels[item.level] || "—"
+                            td
+                                div= item.description
+                                - const granted = new Set(item.permissions || [])
+                                - const allowed = permissionList.filter(permission => granted.has(permission.value))
+                                if allowed.length
+                                    details
+                                        summary Quyền được cấp (#{allowed.length})
+                                        ul
+                                            each permission in allowed
+                                                li= permission.label
+                                else
+                                    p.dashboard-description Chưa có quyền được cấp.
                             td 
-                                .inner-buttons
-                                    a(
-                                        href=`/${pathAdmin}/setting/role/edit/${item.id}` 
-                                        class="inner-edit"
-                                        )
-                                        <i class="fa-regular fa-pen-to-square"></i>
+                                if editableRoleIds.has(item.id)
+                                    .inner-buttons
+                                        a.inner-edit(href="/" + pathAdmin + "/setting/role/edit/" + item.id aria-label="Sửa nhóm quyền " + item.name)
+                                            i.fa-regular.fa-pen-to-square(aria-hidden="true")
+                                else
+                                    span —
     if !roleList.length
         p.admin-empty Không có nhóm quyền phù hợp.
     +listPagination(pagination, roleList.length)

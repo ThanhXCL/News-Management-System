@@ -679,3 +679,168 @@ body { color: var(--workspace-ink); }
     .tour-trash-photo { width: 52px; height: 42px; }
     .tour-trash-actions { grid-column: 2 / -1; }
 }
+
+.account-permissions-panel { max-width: 860px; }
+.account-permission-mode, .account-permission-grid {
+    min-width: 0;
+    padding: 12px;
+    margin: 16px 0;
+    border: 1px solid var(--workspace-border);
+    border-radius: 8px;
+}
+.account-permissions-panel legend { padding: 0 4px; font-weight: 700; }
+.account-permission-mode {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px 18px;
+}
+.account-permission-options {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 220px), 1fr));
+    gap: 2px 14px;
+    margin-top: 8px;
+}
+.account-permissions-panel label {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    min-height: 40px;
+}
+.account-permissions-panel input { margin: 0; flex: none; }
+.account-permission-grid:disabled { color: var(--workspace-muted); }
+
+.role-account-panel { margin: 0 0 18px; }
+.role-account-heading { display: flex; align-items: center; gap: 10px; }
+.role-account-heading .inner-title { line-height: 1.25; }
+.role-account-icon {
+    display: grid;
+    place-items: center;
+    flex: 0 0 36px;
+    height: 36px;
+    border-radius: 9px;
+    background: #eaf0fb;
+    color: var(--workspace-blue);
+}
+.role-account-picker, .role-directory-search {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    align-items: end;
+    gap: 10px;
+    max-width: 650px;
+}
+.role-account-picker { margin-top: 14px; }
+.role-directory-search { margin-bottom: 18px; }
+.role-account-directory { gap: 6px; margin-top: 6px; }
+.role-account-links { display: flex; flex-wrap: wrap; gap: 0 14px; }
+.role-account-picker button, .role-directory-search button, .account-filter-actions button {
+    justify-content: center;
+    min-height: 44px;
+    border: 0;
+    box-shadow: none;
+    font: inherit;
+    font-size: 14px;
+    font-weight: 700;
+}
+.role-directory-table { max-width: 100%; overflow-x: auto; }
+.role-directory-table table { min-width: 550px; }
+
+.settings-field {
+    display: grid;
+    gap: 5px;
+    min-width: 0;
+    color: var(--workspace-muted);
+    font-size: 13px;
+    font-weight: 650;
+}
+.settings-field :is(input, select) {
+    box-sizing: border-box;
+    min-width: 0;
+    width: 100%;
+    min-height: 44px;
+    padding: 8px 10px;
+    border: 1px solid var(--workspace-border);
+    border-radius: 8px;
+    background: #fff;
+    color: var(--workspace-ink);
+    font: inherit;
+    font-size: 14px;
+}
+.settings-search-control { position: relative; min-width: 0; }
+.settings-search-control > i { position: absolute; inset: 50% auto auto 12px; transform: translateY(-50%); pointer-events: none; }
+.settings-search-control input { padding-inline-start: 34px; }
+
+.account-directory-head { margin-bottom: 16px; }
+.account-directory-filters { margin: 0; }
+.account-filter-options {
+    margin-top: 10px;
+    color: var(--workspace-ink);
+    font-size: 14px;
+}
+.account-filter-options summary { width: fit-content; padding: 8px 0; font-weight: 700; cursor: pointer; }
+.account-filter-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 165px), 1fr));
+    gap: 10px;
+    padding-block: 4px 10px;
+}
+.account-filter-actions, .account-card-actions { display: flex; flex-wrap: wrap; gap: 8px 12px; align-items: center; }
+.account-filter-actions { margin-top: 8px; }
+.account-directory-list {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 320px), 1fr));
+    gap: 12px;
+    list-style: none;
+    margin: 16px 0 0;
+    padding: 0;
+}
+.account-directory-card { min-width: 0; margin: 0; }
+.account-card-head {
+    display: grid;
+    grid-template-columns: 42px minmax(0, 1fr) auto;
+    gap: 10px;
+    align-items: start;
+}
+.account-card-avatar { width: 42px; height: 42px; border-radius: 9px; object-fit: cover; }
+.account-card-placeholder { display: grid; place-items: center; background: #eaf0fb; color: var(--workspace-blue); }
+.account-card-name h2 { margin: 0; font-size: 16px; overflow-wrap: anywhere; }
+.account-card-name p { margin: 3px 0 0; font-size: 13px; color: var(--workspace-muted); overflow-wrap: anywhere; }
+.account-card-status, .account-card-override {
+    padding: 4px 8px;
+    border-radius: 6px;
+    background: #edf1f6;
+    color: #40516c;
+    font-size: 12px;
+    font-weight: 700;
+}
+.account-status-active { background: #e5f4eb; color: #196247; }
+.account-status-initial { background: #fff2dc; color: #79521b; }
+.account-card-facts { display: grid; gap: 8px; margin: 14px 0 0; }
+.account-card-facts > div { display: grid; grid-template-columns: 76px minmax(0, 1fr); gap: 6px; }
+.account-card-facts dt { color: var(--workspace-muted); font-size: 13px; }
+.account-card-facts dd { margin: 0; overflow-wrap: anywhere; font-size: 14px; }
+.account-card-override { display: inline-block; margin-inline-start: 6px; }
+.account-card-actions { border-top: 1px solid var(--workspace-border); margin-top: 12px; padding-top: 12px; }
+.account-card-edit {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+    min-height: 44px;
+    padding: 7px 11px;
+    border: 1px solid var(--workspace-border);
+    border-radius: 8px;
+    background: #fff;
+    color: var(--workspace-blue);
+    font: inherit;
+    font-size: 14px;
+    font-weight: 700;
+    text-decoration: none;
+    cursor: pointer;
+}
+.role-directory-search button.account-card-edit { border: 1px solid var(--workspace-border); }
+@media (max-width: 480px) {
+    .role-account-picker { grid-template-columns: minmax(0, 1fr); }
+    .account-card-head { grid-template-columns: 42px minmax(0, 1fr); gap: 6px 10px; }
+    .account-card-avatar { grid-row: span 2; }
+    .account-card-status { grid-column: 2; justify-self: start; }
+}

@@ -1,74 +1,86 @@
-extends ../layouts/default.pug 
+extends ../layouts/default.pug
 
 include ../mixins/list-pagination.pug
 
-block main 
-    h1.box-title Tài khoản quản trị
+block main
+    -
+        const accountsUrl = "/" + pathAdmin + "/setting/account-admin"
+        const statusLabels = { active: "Hoạt động", inactive: "Tạm dừng", initial: "Khởi tạo" }
+    header.dashboard-head.account-directory-head
+        h1.box-title Tài khoản quản trị
+        if canManage
+            a.admin-primary-action(href=accountsUrl + "/create")
+                i.fa-solid.fa-plus(aria-hidden="true")
+                | Tạo tài khoản
 
-    - const canManage = permissions.includes("account-manage") && permissions.includes("role-manage")
-    .section-4
-        .inner-wrap
-            .inner-item Bộ lọc
-            .inner-item
-                select(filter-status aria-label="Trạng thái tài khoản")
-                    option(value="") Trạng thái
-                    option(value="initial") Khởi tạo
-                    option(value="active") Hoạt động
-                    option(value="inactive") Tạm dừng
-            .inner-item
-                input(type="date" filter-start-date aria-label="Ngày tạo từ")
-                span –
-                input(type="date" filter-end-date aria-label="Ngày tạo đến")
-            .inner-item
-                select(data-filter="role" aria-label="Nhóm quyền")
-                    option(value="") Nhóm quyền
-                    each role in roleList
-                        option(value=role.id)= role.name
-            .inner-item.inner-reset(filter-reset) Xóa bộ lọc
-    .section-5
-        .inner-wrap
-            .inner-search
-                i.fa-solid.fa-magnifying-glass
-                input(type="text" placeholder="Tên, email hoặc số điện thoại" search)
-            if canManage
-                .inner-button-create
-                    a(href=`/${pathAdmin}/setting/account-admin/create`) + Tạo mới
+    form.dashboard-panel.account-directory-filters(method="get" action=accountsUrl + "/list" aria-label="Tìm và lọc tài khoản")
+        input(type="hidden" name="perPage" value=pagination.limit)
+        label.settings-field
+            span Tìm tài khoản
+            .settings-search-control
+                i.fa-solid.fa-magnifying-glass(aria-hidden="true")
+                input(type="search" name="keyword" placeholder="Tên, email hoặc số điện thoại" value=filters.keyword)
+        details.account-filter-options(open=Boolean(filters.status || filters.role || filters.startDate || filters.endDate))
+            summary Bộ lọc
+            .account-filter-grid
+                label.settings-field
+                    span Trạng thái
+                    select(name="status")
+                        option(value="") Tất cả trạng thái
+                        each label, status in statusLabels
+                            option(value=status selected=filters.status === status)= label
+                label.settings-field
+                    span Nhóm quyền
+                    select(name="role")
+                        option(value="") Tất cả nhóm quyền
+                        each role in roleList
+                            option(value=role.id selected=filters.role === role.id)= role.name
+                label.settings-field
+                    span Tạo từ ngày
+                    input(type="date" name="startDate" value=filters.startDate)
+                label.settings-field
+                    span Đến ngày
+                    input(type="date" name="endDate" value=filters.endDate)
+        .account-filter-actions
+            button.admin-primary-action(type="submit") Áp dụng
+            if filters.keyword || filters.status || filters.role || filters.startDate || filters.endDate
+                a.dashboard-link(href=accountsUrl + "/list") Xóa bộ lọc
 
-    //- Section 6
-    .section-6 
-        .table-2 
-            table 
-                thead 
-                    tr 
-                        th Họ tên
-                        th(class="inner-center") Ảnh đại diện
-                        th Email
-                        th Số điện thoại
-                        th Nhóm quyền
-                        th Chức vụ
-                        th Trạng thái 
-                        if canManage
-                            th Hành động
-                tbody 
-                    each item in accountAdminList
-                        tr 
-                            td #{item.fullName}
-                            td(class="inner-center") 
-                                img(src=item.avatar, class="inner-avatar")
-                            td #{item.email}
-                            td #{item.phone}
-                            td #{item.roleName}
-                            td #{item.positionCompany}
-                            td
-                                if (item.status == "initial")
-                                    .badge.badge-orange Khởi tạo
-                                else if (item.status == "active")
-                                    .badge.badge-green Hoạt động
-                                else if (item.status == "inactive")
-                                    .badge.badge-red Tạm dừng 
-                            if canManage
-                                td
-                                    .inner-buttons
-                                        a.inner-edit(href=`/${pathAdmin}/setting/account-admin/edit/${item.id}` aria-label="Sửa tài khoản")
-                                            i.fa-regular.fa-pen-to-square
+    if accountAdminList.length
+        ul.account-directory-list(aria-label="Danh sách tài khoản quản trị")
+            each item in accountAdminList
+                li.dashboard-panel.account-directory-card
+                    header.account-card-head
+                        if item.avatar
+                            img.account-card-avatar(src=item.avatar alt="" loading="lazy")
+                        else
+                            span.account-card-avatar.account-card-placeholder(aria-hidden="true")
+                                i.fa-solid.fa-user
+                        div.account-card-name
+                            h2= item.fullName
+                            if item.positionCompany
+                                p= item.positionCompany
+                        span.account-card-status(class="account-status-" + item.status)= statusLabels[item.status] || "—"
+                    dl.account-card-facts
+                        div
+                            dt Email
+                            dd= item.email || "—"
+                        div
+                            dt Điện thoại
+                            dd= item.phone || "—"
+                        div
+                            dt Nhóm quyền
+                            dd
+                                = item.roleName || "Chưa cấp quyền"
+                                if Array.isArray(item.permissionOverrides)
+                                    span.account-card-override Quyền riêng
+                    if item.canEdit
+                        footer.account-card-actions
+                            if item.role
+                                a.admin-primary-action(href=accountsUrl + "/" + item.id + "/permissions" aria-label="Cấp quyền cho " + item.fullName) Cấp quyền
+                            a.account-card-edit(href=accountsUrl + "/edit/" + item.id aria-label="Sửa tài khoản " + item.fullName)
+                                i.fa-regular.fa-pen-to-square(aria-hidden="true")
+                                | Chỉnh sửa
+    else
+        p.admin-empty Không tìm thấy tài khoản phù hợp.
     +listPagination(pagination, accountAdminList.length)

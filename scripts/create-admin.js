@@ -5,6 +5,8 @@ const bcrypt = require("bcryptjs");
 const database = require("../config/database.config");
 const Account = require("../models/account-admin.model");
 const Role = require("../models/role.model");
+const { rolePermissionVersion } = require("../helpers/role-permissions.helper");
+const { SYSTEM } = require("../helpers/role-hierarchy.helper");
 const { permissionList } = require("../config/variable.config");
 
 async function run() {
@@ -17,7 +19,7 @@ async function run() {
   const permissions = permissionList.map(item => item.value);
   const role = await Role.findOneAndUpdate(
     { name: "Quản trị hệ thống", deleted: false },
-    { $set: { permissions }, $setOnInsert: { description: "Toàn quyền quản trị hệ thống" } },
+    { $set: { permissions, permissionVersion: rolePermissionVersion, level: SYSTEM }, $setOnInsert: { description: "Toàn quyền quản trị hệ thống" } },
     { upsert: true, returnDocument: "after" }
   );
   const password = randomBytes(24).toString("base64url") + "aA9!";

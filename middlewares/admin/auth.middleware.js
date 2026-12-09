@@ -1,6 +1,7 @@
 const jwt = require('jsonwebtoken');
 const AccountAdmin = require('../../models/account-admin.model');
 const Role = require('../../models/role.model');
+const { effectiveAccountPermissions } = require("../../helpers/role-hierarchy.helper");
 
 module.exports.verifyToken = (req, res, next) => authenticate(req, res, next, false);
 module.exports.verifyResetToken = (req, res, next) => authenticate(req, res, next, true);
@@ -31,13 +32,15 @@ async function authenticate(req, res, next, reset) {
     }
 
     req.permissions = [];
+    req.roleLevel = 0;
     if (existAccount.role) {
       const roleInfo = await Role.findOne({
         _id: existAccount.role, deleted: false
       })
       if (roleInfo) {
         existAccount.roleName = roleInfo.name;
-        req.permissions = Array.isArray(roleInfo.permissions) ? roleInfo.permissions : [];
+        req.roleLevel = roleInfo.level || 0;
+        req.permissions = effectiveAccountPermissions(existAccount, roleInfo);
       }
     }
 

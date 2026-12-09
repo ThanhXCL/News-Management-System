@@ -6,7 +6,7 @@ block main
         const money = amount => amount.toLocaleString("vi-VN") + " đ"
         const occupancy = (guests, capacity) => (capacity ? Math.round(100 * guests / capacity) : 0) + "%"
         const reportUrl = "/admin/operations/report"
-        const canViewRoster = permissions.includes("tour-view") && permissions.includes("order-view")
+        const canViewRoster = permissions.includes("departure-view") && permissions.includes("order-view")
     h1.box-title Báo cáo theo đợt khởi hành
     p.dashboard-description So sánh lượng khách và kết quả bán tour theo ngày khởi hành.
     form.operations-filter(method="get" action=reportUrl aria-label="Lọc báo cáo theo ngày khởi hành")

@@ -5,6 +5,8 @@ require("dotenv").config({ path: path.join(__dirname, ".env"), quiet: true });
 const cookieParser = require("cookie-parser");
 const database = require("./config/database.config");
 const { reconcileOrderHolds } = require("./helpers/order-hold.helper");
+const { migrateRolePermissions } = require("./helpers/role-permissions.helper");
+const { initializeRoleHierarchy } = require("./helpers/role-hierarchy.helper");
 const adminRoutes = require("./routes/admin/index.route");
 const clientRoutes = require("./routes/client/index.route");
 const { pathAdmin } = require("./config/variable.config");
@@ -49,6 +51,8 @@ async function start() {
   }
   const connection = await database.connect();
   await Promise.all(Object.values(connection.models).map(model => model.init()));
+  await migrateRolePermissions();
+  await initializeRoleHierarchy();
   const port = Number(process.env.PORT || 3000);
   let sweeping = false;
   async function sweep() {

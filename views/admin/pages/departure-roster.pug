@@ -18,7 +18,7 @@ block main
     header.dashboard-head.roster-heading
         div
             h1.box-title Danh sách khách khởi hành
-        if permissions.includes("tour-edit")
+        if permissions.includes("departure-edit")
             a.admin-primary-action(href=listUrl + "/" + departure._id + "/edit") Sửa đợt khởi hành
 
     section.dashboard-panel.roster-panel(aria-labelledby="roster-tour")

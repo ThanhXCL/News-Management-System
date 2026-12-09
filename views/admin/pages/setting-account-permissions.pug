@@ -1,0 +1,37 @@
+extends ../layouts/default.pug
+
+block main
+    - const accountsUrl = "/" + pathAdmin + "/setting/account-admin"
+    header.dashboard-head
+        div
+            h1.box-title Quyền riêng của tài khoản
+            p.dashboard-description #{accountDetail.fullName} · #{accountDetail.email}
+        .role-account-links
+            a.dashboard-link(href="/" + pathAdmin + "/setting/role/list") Nhóm quyền
+            a.dashboard-link(href=accountsUrl + "/edit/" + accountDetail.id) Tài khoản quản trị
+
+    section.dashboard-panel.account-permissions-panel(aria-labelledby="account-access-title")
+        h2.inner-title#account-access-title Nhóm #{role.name} · #{roleLevels[role.level]}
+        if errorMessage
+            p.operations-error(role="alert")= errorMessage
+        else if saved
+            p(role="status") Đã lưu quyền của tài khoản.
+        form#account-permissions-form(method="post" action=accountsUrl + "/" + accountDetail.id + "/permissions")
+            input(type="hidden" name="revision" value=accountDetail.updatedAt.toISOString())
+            fieldset.account-permission-mode
+                legend Nguồn quyền
+                label
+                    input(type="radio" name="mode" value="group" checked=mode === "group")
+                    span Theo nhóm quyền
+                label
+                    input(type="radio" name="mode" value="custom" checked=mode === "custom")
+                    span Tự chọn từng quyền
+            fieldset.account-permission-grid(data-custom-permissions)
+                legend Những việc tài khoản được phép làm
+                p.dashboard-description Khi chọn quyền riêng, tài khoản sử dụng các quyền bạn đánh dấu bên dưới.
+                .account-permission-options
+                    each permission in permissionList
+                        label
+                            input(type="checkbox" name="permissions" value=permission.value checked=selectedPermissions.includes(permission.value))
+                            span= permission.label
+            button.admin-primary-action(type="submit") Lưu quyền

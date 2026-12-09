@@ -31,9 +31,15 @@ module.exports.profile = validate(Joi.object(profile).required());
 module.exports.password = validate(Joi.object({ password: password.required() }).required());
 module.exports.accountCreate = validate(Joi.object({ ...account, password: password.required() }).required());
 module.exports.accountEdit = validate(Joi.object({ ...account, password: password.empty("") }).required());
+module.exports.accountPermissions = validate(Joi.object({
+  mode: Joi.string().valid("group", "custom").required(),
+  permissions: Joi.array().items(Joi.string().valid(...values(permissionList))).single().unique().default([]).label("quyền"),
+  revision: Joi.string().isoDate().strict().required().label("phiên bản tài khoản"),
+}).required());
 module.exports.role = validate(Joi.object({
   name: Joi.string().trim().max(100).required().label("tên nhóm quyền"),
   description: Joi.string().trim().max(1000).allow("").label("mô tả"),
+  level: Joi.number().integer().valid(1, 2).label("cấp bậc"),
   permissions: Joi.array().items(Joi.string().valid(...values(permissionList))).unique().required().label("quyền"),
 }).required());
 module.exports.order = validate(Joi.object({

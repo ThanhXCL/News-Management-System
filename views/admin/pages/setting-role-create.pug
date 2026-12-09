@@ -9,6 +9,11 @@ block main
             .inner-group 
                 label(for="name" class="inner-label") Tên nhóm quyền
                 input(type="text" id="name" name="name")
+            .inner-group
+                label(for="level" class="inner-label") Cấp bậc
+                select#level(name="level")
+                    each level in availableLevels
+                        option(value=level)= roleLevels[level]
             .inner-group 
                 label(for="description" class="inner-label") Mô tả ngắn
                 input(type="text" id="description" name="description")

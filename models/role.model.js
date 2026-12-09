@@ -5,6 +5,8 @@ const schema = new mongoose.Schema(
     name: String,
     description: String,
     permissions: Array,
+    permissionVersion: Number,
+    level: { type: Number, enum: [1, 2, 3] },
     createdBy: String,
     updatedBy: String,
     deleted: {

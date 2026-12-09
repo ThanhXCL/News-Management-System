@@ -18,8 +18,9 @@ block main
             .inner-group 
                 label(for="role" class="inner-label") Nhóm quyền
                 select(id="role" name="role")
+                    option(value="") Chưa cấp quyền
                     each item in roleList
-                        option(value=item.id) #{item.name}
+                        option(value=item.id) #{item.name} · #{roleLevels[item.level]}
             .inner-group 
                 label(for="positionCompany" class="inner-label") Chức vụ
                 input(type="text" id="positionCompany" name="positionCompany")

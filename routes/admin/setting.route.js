@@ -2,6 +2,7 @@ const router = require("express").Router();
 const validation = require("../../validates/admin/management.validate");
 const { requireAnyPermission: allow } = require("../../middlewares/admin/auth.middleware");
 const settingController = require("../../controllers/admin/setting.controller");
+const { urlencoded } = require("express");
 const { upload } = require("../../helpers/cloudinary.helper");
 
 router.get('/list', allow("website-manage","account-manage","role-manage"), settingController.list)
@@ -17,6 +18,8 @@ router.patch(
   validation.website,
   settingController.websiteInfoPatch
 )
+
+router.get('/account-admin', allow("account-manage"), (req, res) => res.redirect(303, req.baseUrl + "/account-admin/list"));
 
 router.get('/account-admin/list', allow("account-manage"), settingController.accountAdminList)
 
@@ -35,6 +38,10 @@ router.patch(
   upload.single('avatar'),
   validation.accountEdit, validation.roleReference, settingController.accountAdminEditPatch
 )
+
+router.get('/account-admin/:id/permissions', allow("account-manage"), allow("role-manage"), settingController.accountPermissions);
+router.post('/account-admin/:id/permissions', allow("account-manage"), allow("role-manage"),
+  urlencoded({ extended: false, limit: "8kb" }), validation.accountPermissions, settingController.accountPermissionsPost);
 
 router.get('/role/list', allow("role-manage"), settingController.roleList)
 

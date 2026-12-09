@@ -1,35 +1,61 @@
+mixin navigationLink(item, base)
+    li
+        a(href=base + item.path data-nav-section=(item.section && base + item.section))
+            i(class="fa-solid " + item.icon aria-hidden="true")
+            span= item.label
+
 .sider-overlay
 nav.sider#admin-navigation(aria-label="Quản trị")
-    - const base = "/" + pathAdmin
-    - const navigation = [{ path: "/dashboard", icon: "fa-gauge-high", label: "Tổng quan", permission: "dashboard-view" }, { path: "/tour/list", icon: "fa-map", label: "Quản lý tour", permission: "tour-view" }, { path: "/departure", icon: "fa-calendar-days", label: "Đợt khởi hành", permission: "tour-view" }, { path: "/operations/report", icon: "fa-chart-column", label: "Báo cáo theo đợt", permission: "dashboard-view" }, { path: "/category/list", icon: "fa-layer-group", label: "Danh mục", permission: "category-view" }, { path: "/order/list", icon: "fa-receipt", label: "Đơn hàng", permission: "order-view" }, { path: "/user/list", icon: "fa-users", label: "Khách đặt tour", permission: "user-view" }, { path: "/contact/requests", icon: "fa-envelope", label: "Yêu cầu liên hệ", permission: "contact-view" }, { path: "/contact/list", icon: "fa-envelope-open-text", label: "Đăng ký nhận tin", permission: "contact-view" }]
-    - const visible = navigation.filter(item => permissions.includes(item.permission))
-    if visible.length
-        p.sider-heading Vận hành
-        ul.inner-menu
-            each item in visible
-                li
-                    a(href=base + item.path)
-                        i(class="fa-solid " + item.icon aria-hidden="true")
-                        span= item.label
-    p.sider-heading Hệ thống
-    ul.inner-menu
-        if permissions.includes("role-manage")
+    -
+        const base = "/" + pathAdmin
+        const groups = [
+            {
+                id: "tour",
+                label: "Tour và lịch",
+                items: [
+                    { path: "/tour/list", section: "/tour", icon: "fa-map", label: "Quản lý tour", permission: "tour-view" },
+                    { path: "/category/list", section: "/category", icon: "fa-layer-group", label: "Danh mục", permission: "category-view" },
+                    { path: "/departure", section: "/departure", icon: "fa-calendar-days", label: "Đợt khởi hành", permission: "departure-view" },
+                    { path: "/operations/report", icon: "fa-chart-column", label: "Báo cáo theo đợt", permission: "departure-report-view" },
+                    { path: "/tour/trash", icon: "fa-trash-can", label: "Thùng rác tour", permission: "tour-trash" },
+                ],
+            },
+            {
+                id: "customer",
+                label: "Đơn hàng và khách",
+                items: [
+                    { path: "/order/list", section: "/order", icon: "fa-receipt", label: "Đơn hàng", permission: "order-view" },
+                    { path: "/user/list", icon: "fa-users", label: "Khách đặt tour", permission: "user-view" },
+                    { path: "/contact/requests", icon: "fa-envelope", label: "Yêu cầu liên hệ", permission: "contact-request-view" },
+                    { path: "/contact/list", icon: "fa-envelope-open-text", label: "Đăng ký nhận tin", permission: "newsletter-view" },
+                ],
+            },
+        ]
+    if permissions.includes("dashboard-view")
+        .sider-group
+            ul.inner-menu
+                +navigationLink({ path: "/dashboard", icon: "fa-gauge-high", label: "Tổng quan" }, base)
+
+    each group in groups
+        - const visible = group.items.filter(item => permissions.includes(item.permission))
+        if visible.length
+            .sider-group
+                p.sider-heading(id="sider-" + group.id)= group.label
+                ul.inner-menu(aria-labelledby="sider-" + group.id)
+                    each item in visible
+                        +navigationLink(item, base)
+
+    .sider-group
+        p.sider-heading#sider-system Hệ thống
+        ul.inner-menu(aria-labelledby="sider-system")
+            if permissions.includes("role-manage")
+                +navigationLink({ path: "/operations/audit", icon: "fa-clock-rotate-left", label: "Nhật ký điều hành" }, base)
+            if ["website-manage", "account-manage", "role-manage"].some(permission => permissions.includes(permission))
+                +navigationLink({ path: "/setting/list", section: "/setting", icon: "fa-gear", label: "Cài đặt chung" }, base)
+            +navigationLink({ path: "/profile/edit", section: "/profile", icon: "fa-user", label: "Thông tin cá nhân" }, base)
             li
-                a(href=base + "/operations/audit")
-                    i.fa-solid.fa-clock-rotate-left(aria-hidden="true")
-                    span Nhật ký điều hành
-        if ["website-manage", "account-manage", "role-manage"].some(permission => permissions.includes(permission))
-            li
-                a(href=base + "/setting/list")
-                    i.fa-solid.fa-gear(aria-hidden="true")
-                    span Cài đặt chung
-        li
-            a(href=base + "/profile/edit")
-                i.fa-regular.fa-user(aria-hidden="true")
-                span Thông tin cá nhân
-        li
-            form(method="post" action=base + "/account/logout")
-                input(type="hidden" name="logout" value="1")
-                button.inner-logout(type="submit")
-                    i.fa-solid.fa-arrow-right-from-bracket(aria-hidden="true")
-                    span Đăng xuất
+                form(method="post" action=base + "/account/logout")
+                    input(type="hidden" name="logout" value="1")
+                    button.inner-logout(type="submit")
+                        i.fa-solid.fa-arrow-right-from-bracket(aria-hidden="true")
+                        span Đăng xuất

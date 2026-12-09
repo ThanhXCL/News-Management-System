@@ -735,6 +735,16 @@ if (settingAccountAdminCreateForm) {
 }
 // End Setting Account Admin Create Form 
 
+const accountPermissionsForm = document.querySelector("#account-permissions-form");
+if (accountPermissionsForm) {
+  const options = accountPermissionsForm.querySelector("[data-custom-permissions]");
+  const syncPermissionMode = () => {
+    options.disabled = accountPermissionsForm.elements.mode.value !== "custom";
+  };
+  accountPermissionsForm.addEventListener("change", syncPermissionMode);
+  syncPermissionMode();
+}
+
 // Setting Account Admin Edit Form
 const settingAccountAdminEditForm = document.querySelector("#setting-account-admin-edit-form");
 if (settingAccountAdminEditForm) {
@@ -875,6 +885,7 @@ if (settingRoleCreateForm) {
       const dataFinal = {
         name: name,
         description: description,
+        level: Number(settingRoleCreateForm.elements.level.value),
         permissions: permissions
       };
 
@@ -1109,15 +1120,13 @@ if (sider) {
   const currentPath = location.pathname.replace(/\/+$/, "");
   const links = [...sider.querySelectorAll("a")];
   const exactLink = links.find(link => link.pathname === currentPath);
-  const section = currentPath.split("/")[2];
-  const sectionsWithSubpages = ["tour", "category", "order", "departure", "setting", "profile"];
-  const sectionPath = `/${pathAdmin}/${section}`;
-  const activeLink = exactLink || (sectionsWithSubpages.includes(section) && currentPath.startsWith(sectionPath + "/") && links.find(link =>
-    link.pathname === sectionPath || link.pathname.startsWith(sectionPath + "/")
-  ));
+  const activeLink = exactLink || links.find(link => {
+    const section = link.dataset.navSection;
+    return section && (currentPath === section || currentPath.startsWith(section + "/"));
+  });
   if (activeLink) {
     activeLink.classList.add("active");
-    activeLink.setAttribute("aria-current", "page");
+    activeLink.setAttribute("aria-current", exactLink ? "page" : "location");
   }
 }
 // End Sider

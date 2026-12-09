@@ -12,6 +12,9 @@ block main
             .inner-group 
                 label(for="name" class="inner-label") Tên nhóm quyền
                 input(type="text" id="name" name="name" value=roleDetail.name)
+            .inner-group
+                span.inner-label Cấp bậc
+                p.form-note= roleLevels[roleDetail.level]
             .inner-group 
                 label(for="description" class="inner-label") Mô tả ngắn
                 input(type="text" id="description" name="description" value=roleDetail.description)

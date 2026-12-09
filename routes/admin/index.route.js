@@ -23,7 +23,9 @@ router.get('/', (req, res) => {
     ["tour-create", "tour/create"], ["tour-trash", "tour/trash"],
     ["category-view", "category/list"], ["category-create", "category/create"],
     ["order-view", "order/list"], ["user-view", "user/list"],
-    ["contact-view", "contact/list"], ["website-manage", "setting/list"],
+    ["departure-view", "departure"],
+    ["departure-report-view", "operations/report"], ["contact-request-view", "contact/requests"],
+    ["newsletter-view", "contact/list"], ["website-manage", "setting/list"],
     ["account-manage", "setting/list"], ["role-manage", "setting/list"],
   ];
   const destination = pages.find(([permission]) => req.permissions.includes(permission));
@@ -35,7 +37,7 @@ router.use('/category', categoryRoutes);
 router.use('/tour', tourRoutes);
 router.use('/order', orderRoutes);
 router.use('/user', allow("user-view"), userRoutes);
-router.use('/contact', allow("contact-view"), contactRoutes);
+router.use('/contact', contactRoutes);
 router.use('/setting', settingtRoutes);
 router.use('/profile', profileRoutes);
 router.use('/upload', allow("tour-create", "tour-edit", "category-create", "category-edit", "website-manage"), uploadRoutes);

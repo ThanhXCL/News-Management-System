@@ -6,6 +6,7 @@ const schema = new mongoose.Schema(
     email: String,
     phone: String,
     role: String,
+    permissionOverrides: { type: [String], default: undefined },
     positionCompany: String,
     status: String, // initial: Khởi tạo, active: Hoạt động, inactive: Tạm dừng
     password: String,

@@ -4,7 +4,7 @@ include ../mixins/list-pagination.pug
 block main
     .dashboard-head
         h1.box-title Điều hành đợt khởi hành
-        if permissions.includes("tour-edit")
+        if permissions.includes("departure-edit")
             a.admin-primary-action(href=listUrl + "/new") Tạo đợt khởi hành
     form.operations-filter.departure-filter(method="get" action=listUrl aria-label="Lọc đợt khởi hành")
         label
@@ -48,7 +48,7 @@ block main
                             td.operations-actions
                                 if permissions.includes("order-view")
                                     a(href=listUrl + "/" + row._id + "/roster") Danh sách khách
-                                if permissions.includes("tour-edit")
+                                if permissions.includes("departure-edit")
                                     a(href=listUrl + "/" + row._id + "/edit") Sửa
     else
         p.admin-empty Chưa có đợt khởi hành phù hợp.

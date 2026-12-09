@@ -35,7 +35,8 @@ block main
             div
                 h2.inner-title#revenue-heading Doanh thu theo tháng
                 p.dashboard-description Tiền thu ròng theo ngày, so sánh với tháng liền trước.
-                a.dashboard-link(href="/" + pathAdmin + "/operations/report") Báo cáo theo đợt khởi hành
+                if permissions.includes("departure-report-view")
+                    a.dashboard-link(href="/" + pathAdmin + "/operations/report") Báo cáo theo đợt khởi hành
             .inner-filter.revenue-period
                 - const reportDate = new Date()
                 .revenue-period-field

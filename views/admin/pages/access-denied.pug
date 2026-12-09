@@ -2,5 +2,5 @@ extends ../layouts/default.pug
 
 block main
     h1.box-title Không có quyền truy cập
-    p Tài khoản của bạn chưa được cấp quyền cho trang này.
+    p= typeof message === "string" ? message : "Tài khoản của bạn chưa được cấp quyền cho trang này."
     a(href=`/${pathAdmin}`) Về trang quản trị
