@@ -52,6 +52,19 @@ function validLookup(code, phone) {
     typeof phone === "string" && /^\+?\d{8,15}$/.test(phone);
 }
 
+async function findGatewayOrder(reference, fields) {
+  const [code, phone] = String(reference || "").split("-");
+  if (!validLookup(code, phone)) return null;
+  // Current order codes embed the immutable order ID. Older orders can still use the original phone.
+  const id = code.slice(2);
+  const filter = { ...fields, deleted: false };
+  if (id.length === 24) {
+    const order = await Order.findOne({ ...filter, _id: id, code: code.toUpperCase() });
+    if (order) return order;
+  }
+  return Order.findOne({ ...filter, code, phone });
+}
+
 module.exports.renderReceipt = async (req, res, orderDetail, fromLookup = false) => {
   orderDetail.paymentMethodName = paymentMethodList.find(item => item.value == orderDetail.paymentMethod)?.label || "—";
   orderDetail.paymentStatusName = paymentLabel(orderDetail);
@@ -191,12 +204,10 @@ module.exports.paymentZaloPayResultPost = async (req, res) => {
       return res.json({ return_code: -1, return_message: "Invalid notification" });
     }
     const payment = JSON.parse(data);
-    const [code, phone] = String(payment.app_user || "").split("-");
-    if (!validLookup(code, phone) || !/^\d+$/.test(String(payment.zp_trans_id)) || String(payment.app_id) !== String(process.env.ZALOPAY_APPID)) {
+    if (!/^\d+$/.test(String(payment.zp_trans_id)) || String(payment.app_id) !== String(process.env.ZALOPAY_APPID)) {
       return res.json({ return_code: -1, return_message: "Invalid order" });
     }
-    const matching = { code, phone, paymentMethod: "zalopay", total: payment.amount, deleted: false };
-    const order = await Order.findOne(matching);
+    const order = await findGatewayOrder(payment.app_user, { paymentMethod: "zalopay", total: payment.amount });
     if (!order) return res.json({ return_code: -1, return_message: "Order not found" });
     if (order.gatewayTransId && order.gatewayTransId !== String(payment.zp_trans_id)) {
       return res.json({ return_code: -1, return_message: "Transaction mismatch" });
@@ -288,9 +299,8 @@ function verifyVNPay(query) {
   return equalSignature(vnp_SecureHash, signed) && params.vnp_TmnCode === process.env.VNPAY_TMNCODE ? params : null;
 }
 
-async function findVNPayOrder(params) {
-  const [code, phone] = String(params.vnp_TxnRef || "").split("-");
-  return validLookup(code, phone) ? Order.findOne({ code, phone, paymentMethod: "vnpay", vnpayMode: { $ne: "mock" }, deleted: false }) : null;
+function findVNPayOrder(params) {
+  return findGatewayOrder(params.vnp_TxnRef, { paymentMethod: "vnpay", vnpayMode: { $ne: "mock" } });
 }
 
 function vnPaySuccessful(params) {

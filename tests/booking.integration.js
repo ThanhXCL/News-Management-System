@@ -691,6 +691,14 @@ async function fixtures() {
   assert.equal(gatewayUrl.searchParams.get("vnp_ReturnUrl"), "https://checkout.example.test/order/payment-vnpay-result");
   assert.match(gatewayUrl.searchParams.get("vnp_SecureHash"), /^[a-f0-9]{128}$/);
   assert.equal((await Order.findById(vnpOrder.id)).paymentStatus, "unpaid");
+  const updateGatewayPhone = async (order, phone) => {
+    const editResponse = await check(base, "/admin/order/edit/" + order.id, 200, {
+      method: "PATCH", auth,
+      json: { fullName: order.fullName, phone, status: order.status, paymentMethod: order.paymentMethod },
+    });
+    assert.equal((await editResponse.json()).code, "success");
+  };
+  await updateGatewayPhone(vnpOrder, "0900000002");
   const vnp = new URLSearchParams({
     vnp_TmnCode: process.env.VNPAY_TMNCODE,
     vnp_TxnRef: vnpOrder.code + "-" + vnpOrder.phone + "-123",
@@ -701,7 +709,8 @@ async function fixtures() {
   });
   vnp.sort();
   vnp.set("vnp_SecureHash", createHmac("sha512", process.env.VNPAY_SECRET).update(vnp.toString()).digest("hex"));
-  await check(base, "/order/payment-vnpay-result?" + vnp, 302);
+  const paymentReturn = await check(base, "/order/payment-vnpay-result?" + vnp, 302);
+  assert.equal(new URL(paymentReturn.headers.get("location"), base).searchParams.get("phone"), "0900000002");
   assert.equal((await Order.findById(vnpOrder.id)).paymentStatus, "unpaid");
   const vnpIpn = async () => (await check(base, "/order/payment-vnpay-ipn?" + vnp, 200)).json();
   assert.equal((await vnpIpn()).RspCode, "00");
@@ -710,6 +719,7 @@ async function fixtures() {
 
   const zaloResult = await (await place({ ...checkout(gatewayTour), paymentMethod: "zalopay" })).json();
   const zaloOrder = await Order.findOne({ code: zaloResult.orderCode });
+  await updateGatewayPhone(zaloOrder, "0900000003");
   const data = JSON.stringify({ app_id: 1234, app_user: zaloOrder.code + "-" + zaloOrder.phone,
     amount: zaloOrder.total, zp_trans_id: 123456789 });
   const mac = createHmac("sha256", process.env.ZALOPAY_KEY2).update(data).digest("hex");
