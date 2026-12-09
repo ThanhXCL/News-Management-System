@@ -78,6 +78,8 @@ block main
       aside.tour-detail-reservation(aria-labelledby="tour-booking-title")
         section.box-tour-detail#tour-booking
           h2#tour-booking-title Đặt tour
+          if unavailableDeparture && bookingOffer
+            p.tour-booking-unavailable Đợt bạn chọn đã ngừng nhận khách. Bạn có thể chọn một đợt còn mở bán bên dưới.
           if firstGroup
             - const basePrice = offer.priceNewAdult ?? offer.priceAdult
             if firstGroup.key === "Adult" && basePrice != null

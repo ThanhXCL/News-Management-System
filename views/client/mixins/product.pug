@@ -1,9 +1,10 @@
 mixin product-item(item, showDetails = false)
+  - const detailUrl = "/tour/detail/" + item.slug + (item.departureId ? "?departure=" + item.departureId : "")
   - const price = item.priceNewAdult ?? item.priceAdult
   - const format = value => value.toLocaleString("vi-VN") + " đ"
   .product-item(data-featured-base-price=item.featuredBasePrice)
     .inner-image
-      a(href="/tour/detail/" + item.slug aria-label=item.name)
+      a(href=detailUrl aria-label=item.name)
         if item.avatar
           img(alt="" src=item.avatar loading="lazy")
     if item.discount > 0
@@ -12,7 +13,7 @@ mixin product-item(item, showDetails = false)
         | Giảm #{item.discount}%
     .inner-content
       h3.inner-title
-        a(href="/tour/detail/" + item.slug)= item.name
+        a(href=detailUrl)= item.name
       .inner-prices
         if price != null && item.priceAdult > price
           .inner-price-old= format(item.priceAdult)
@@ -27,6 +28,6 @@ mixin product-item(item, showDetails = false)
           .inner-label Số chỗ người lớn
           .inner-number= item.stockAdult || 0
       if showDetails
-        a.product-detail-link(href="/tour/detail/" + item.slug aria-label="Xem chi tiết tour " + item.name)
+        a.product-detail-link(href=detailUrl aria-label="Xem chi tiết tour " + item.name)
           | Xem chi tiết
           i.fa-solid.fa-arrow-right(aria-hidden="true")

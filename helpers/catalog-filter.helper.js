@@ -18,7 +18,10 @@ const sortOptions = [
 
 function summarizeTour(item, departure, managed) {
   if (managed || !isFutureDeparture(item.departureDate)) {
-    if (managed) item.departureDate = departure?.departureDate || null;
+    if (managed) {
+      item.departureDate = departure?.departureDate || null;
+      item.departureId = departure?._id;
+    }
     for (const group of passengers) {
       item["stock" + group] = departure?.["stock" + group] || 0;
       if (managed) item["priceNew" + group] = departure?.["priceNew" + group] ?? null;

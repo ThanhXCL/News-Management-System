@@ -55,13 +55,16 @@ module.exports.detail = async (req, res) => {
   ]);
   const legacyBookable = !managedDeparture && isFutureDeparture(tourDetail.departureDate);
   if (!managedDeparture) applyLegacyPrices(tourDetail, await expiredFeaturedIds(req.settingWebsiteInfo));
-  const bookingOffer = departures.find(row => String(row._id) === req.query.departure) || departures[0];
+  const requestedDeparture = typeof req.query.departure === "string" && req.query.departure;
+  const selectedDeparture = departures.find(row => String(row._id) === requestedDeparture);
+  const unavailableDeparture = Boolean(managedDeparture && requestedDeparture && !selectedDeparture);
+  const bookingOffer = selectedDeparture || departures[0];
   if (bookingOffer) tourDetail.departureDateFormat = displayDate(bookingOffer.departureDate);
   const locationIds = (bookingOffer ? [bookingOffer.locationFrom] : (tourDetail.locations || []))
     .filter(isObjectIdOrHexString);
   tourDetail.cityList = await City.find({ _id: { $in: locationIds } }).select("name").sort({ name: 1 });
   res.render("client/pages/tour-detail", {
-    managedDeparture, legacyBookable, departures, bookingOffer, displayDate,
+    managedDeparture, legacyBookable, departures, bookingOffer, unavailableDeparture, displayDate,
     pageTitle: tourDetail.name,
     breadcrumb: breadcrumb,
     tourDetail,
