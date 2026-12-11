@@ -1,5 +1,3 @@
-<img src="public/assets/images/logo-viettravel.png" alt="VietTravel" width="240">
-
 # VietTravel — Hệ thống quản lý và điều hành tour du lịch
 
 VietTravel phục vụ hai nhóm người dùng. Khách tìm tour, chọn đợt khởi hành, đặt chỗ, thanh toán và tra cứu đơn trên website. Nhân sự vận hành dùng **Admin VietTravel** để quản lý tour, sức chứa, danh sách khách, đơn hàng và tiền thu theo từng chuyến.
